@@ -327,6 +327,12 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      .auth-loading .spinner {
+        animation: spin .7s linear infinite !important;
+      }
+    }
     
     .auth-loading {
       position: fixed;
