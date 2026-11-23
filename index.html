@@ -327,9 +327,32 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
     }
+    
+    .auth-loading {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 14px;
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 13px;
+    }
+    
+    .auth-loading .spinner {
+      width: 32px;
+      height: 32px;
+      border-width: 3px;
+    }
   </style>
 </head>
 <body>
+  <div id="auth-loading" class="auth-loading" role="status" aria-live="polite">
+    <span class="spinner" aria-hidden="true"></span>
+    <span>Loading...</span>
+</div>
   <section id="login-screen" class="login-screen" aria-label="Administrator sign in">
     <form id="login-form" class="login-card">
       <div class="login-brand">
@@ -817,6 +840,7 @@
     const tableContainer = $("table-container");
     const searchInput = $("search");
     const setupNotice = $("setup-notice");
+    const authLoading = $("auth-loading");
     let tabs = [...DEFAULT_TABS];
     let currentTab = DEFAULT_TABS[0];
     let loadSequence = 0;
@@ -2084,6 +2108,7 @@
       auth = getAuth(app);
       db = getFirestore(app);
       onAuthStateChanged(auth, (user) => {
+        authLoading.classList.add("hidden");
         if (!user) {
           if (cremaAuth?.currentUser) {
             signOut(cremaAuth).catch((error) => {
@@ -2094,11 +2119,12 @@
           showLogin();
           return;
         }
-        showDashboard(user);
-      }, (error) => {
-        console.error("Firebase authentication state failed.", error);
-        showLogin("Authentication could not be initialized. Check your Firebase configuration.");
-      });
+          showDashboard(user);
+        }, (error) => {
+          authLoading.classList.add("hidden");
+          console.error("Firebase authentication state failed.", error);
+          showLogin("Authentication could not be initialized. Check your Firebase configuration.");
+        });
       try {
         const cremaApp = initializeApp(cremaRushFirebaseConfig, "crema-rush-admin");
         cremaAuth = getAuth(cremaApp);
@@ -2123,8 +2149,8 @@
       }
     } catch (error) {
       console.error("Firebase initialization failed.", error);
-      $("setup-notice").textContent = "Firebase could not be initialized. Check the Firebase web app configuration.";
-      $("setup-notice").classList.remove("hidden");
+      authLoading.classList.add("hidden");
+      showLogin("Firebase could not be initialized. Check the Firebase web app configuration.");
       loginButton.disabled = true;
       loginButton.textContent = "Firebase setup required";
     }
