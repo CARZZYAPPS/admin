@@ -1,0 +1,17 @@
+// Cloudflare Worker that serves admin.carzzyapps.com. GitHub Actions deploys it
+// with `wrangler deploy` on every push to main
+// (.github/workflows/deploy-cloudflare.yml). Files listed in .assetsignore
+// aren't published.
+{
+  "name": "carzzyapps-admin",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": ".",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "admin.carzzyapps.com", "custom_domain": true }
+  ]
+}
