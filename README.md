@@ -22,7 +22,7 @@ Open a Feedback or Contact Form submission and choose **Delete submission**. Con
 - Feedback is deleted straight from the page. Contact messages go through `worker.js` (`POST /api/contact-submissions/delete`), which reads and deletes the submission in Firestore with the admin's own sign-in, then deletes its Cloudinary images. It only deletes images listed on that submission that are tagged `contact-us`, so profile pictures are never touched.
 - `firestore.rules` deploys automatically when it changes on `main` (`.github/workflows/deploy-firestore-rules.yml`, needs the `FEEDBACK_FIREBASE_SERVICE_ACCOUNT` secret). Its rules: signed-in accounts can delete `feedbackSubmissions` and `contactSubmissions`, and contact messages may include an `images` list.
 - Give the Worker the Cloudinary API key and secret (Cloudinary console → Settings → API Keys), from this repo:
-  `npx wrangler secret put CLOUDINARY_API_KEY` and `npx wrangler secret put CLOUDINARY_API_SECRET`.
+  add them as GitHub repository secrets `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET`; the deploy workflow copies them into the Worker.
   Until they're set, deleting a contact message that has images is refused and nothing is deleted.
 
 Crema Rush progress records include the player's display username. Each successful game save and admin correction also writes an immutable `cremaRushScoreEvents` record in the same Firestore batch as the score update. The **Recent score activity** panel shows the latest 20 saves with their player, score details, timestamp, and admin email for corrections. Deploy the updated root `firestore.rules` to enable event writes and admin reads.
