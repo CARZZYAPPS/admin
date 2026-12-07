@@ -20,7 +20,7 @@ A static Firebase Authentication and Cloud Firestore workspace for browsing Carz
 Open a Feedback or Contact Form submission and choose **Delete submission**. Contact messages can carry up to 5 images that the contact page uploaded to Cloudinary (tagged `contact-us`); they're shown in the details and deleted with the message.
 
 - Feedback is deleted straight from the page. Contact messages go through `worker.js` (`POST /api/contact-submissions/delete`), which reads and deletes the submission in Firestore with the admin's own sign-in, then deletes its Cloudinary images. It only deletes images listed on that submission that are tagged `contact-us`, so profile pictures are never touched.
-- Deploy the updated `firestore.rules` (signed-in accounts can delete `feedbackSubmissions` and `contactSubmissions`, and contact messages may include an `images` list).
+- `firestore.rules` deploys automatically when it changes on `main` (`.github/workflows/deploy-firestore-rules.yml`, needs the `FEEDBACK_FIREBASE_SERVICE_ACCOUNT` secret). Its rules: signed-in accounts can delete `feedbackSubmissions` and `contactSubmissions`, and contact messages may include an `images` list.
 - Give the Worker the Cloudinary API key and secret (Cloudinary console → Settings → API Keys), from this repo:
   `npx wrangler secret put CLOUDINARY_API_KEY` and `npx wrangler secret put CLOUDINARY_API_SECRET`.
   Until they're set, deleting a contact message that has images is refused and nothing is deleted.

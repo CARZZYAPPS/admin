@@ -1,0 +1,41 @@
+name: Deploy Firestore rules
+
+# Deploys firestore.rules to the ca-feedback-89122 Firebase project (feedback,
+# contact messages and launch countdowns) whenever it changes on main.
+# Needs repository secret FEEDBACK_FIREBASE_SERVICE_ACCOUNT: the JSON key from
+# Firebase console → ca-feedback-89122 → Project settings → Service accounts →
+# Generate new private key.
+
+on:
+  push:
+    branches: [main]
+    paths: ["firestore.rules", "firebase.json", ".github/workflows/deploy-firestore-rules.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-firestore-rules
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Deploy Firestore rules
+        env:
+          SA: ${{ secrets.FEEDBACK_FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then
+            echo "::error::Add the FEEDBACK_FIREBASE_SERVICE_ACCOUNT repository secret (see the top of this workflow)."
+            exit 1
+          fi
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx --yes firebase-tools@13 deploy --only firestore:rules --project ca-feedback-89122 --non-interactive
+          rm -f "$RUNNER_TEMP/sa.json"
