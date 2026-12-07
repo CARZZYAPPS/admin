@@ -1987,7 +1987,10 @@
       try {
         const submissionsQuery = tab.kind === "feedback"
           ? query(collection(db, tab.collection), orderBy("createdAt", "desc"), limit(100))
-          : query(collection(db, tab.collection), limit(100));
+          : tab.kind === "contact"
+            // Every message (sorted below): an unordered limit could leave out new ones.
+            ? query(collection(db, tab.collection))
+            : query(collection(db, tab.collection), limit(100));
         const snapshot = await getDocs(submissionsQuery);
         if (sequence !== loadSequence) return;
         submissions = snapshot.docs.map((document) => ({ id: document.id, data: document.data() }));
