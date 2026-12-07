@@ -440,10 +440,6 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M8 2 6 4m10-2 2 2"/></svg>
           Launch countdowns
         </button>
-        <button id="nav-crema-scores" class="nav-item" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 19V5m0 14h17M8 15l4-4 3 2 6-7"/></svg>
-          Crema Rush scores
-        </button>
         <button id="nav-rhythm-runner" class="nav-item" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 18h3l3-12 4 12 3-8 2 4h2"/></svg>
           Rhythm Runner leaderboard
@@ -581,55 +577,6 @@
           <div class="launch-empty"><div><span class="spinner" aria-label="Loading countdowns"></span><p class="empty-copy">Loading countdowns…</p></div></div>
         </div>
       </section>
-      <section id="crema-scores-workspace" class="content workspace-view hidden" aria-labelledby="crema-scores-title">
-        <div id="crema-scores-notice" class="notice hidden" role="status"></div>
-        <section class="page-heading">
-          <div>
-            <div class="eyebrow">Game admin</div>
-            <h1 id="crema-scores-title">Crema Rush scores</h1>
-            <p class="subtitle">Find a player and edit their best shift score.</p>
-          </div>
-        </section>
-        <section id="crema-scores-panel" class="hidden">
-          <div class="score-toolbar">
-            <div><h2>Player scores</h2><p id="crema-admin-account"></p></div>
-            <div style="display:flex;gap:8px;align-items:center">
-              <button id="refresh-crema-scores" class="text-button" type="button">Refresh scores</button>
-            </div>
-          </div>
-          <div class="panel">
-            <div class="panel-heading">
-              <div><h2 class="panel-title">Best shifts</h2><p class="panel-description">Showing up to 100 players, highest score first.</p></div>
-              <label class="search-wrap">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
-                <input id="crema-score-search" class="search-input" type="search" placeholder="Search username or player ID" aria-label="Search Crema Rush scores">
-              </label>
-            </div>
-            <div class="table-scroll">
-              <table class="score-table">
-                <thead><tr><th>Player</th><th>Best shift</th><th>Last shift</th><th>Shifts</th><th></th></tr></thead>
-                <tbody id="crema-score-rows"></tbody>
-              </table>
-            </div>
-            <div id="crema-score-empty" class="empty-state hidden">
-              <div><div class="empty-title">No scores found</div><p class="empty-copy">Scores appear after players finish a shift.</p></div>
-            </div>
-            <div class="table-footer"><span id="crema-score-count">Connect to load scores.</span><span>Up to 100 players</span></div>
-          </div>
-          <p id="crema-score-message" class="score-message" role="status" aria-live="polite"></p>
-          <section class="panel" aria-labelledby="crema-score-activity-title" style="margin-top:18px">
-            <div class="panel-heading">
-              <div>
-                <h2 id="crema-score-activity-title" class="panel-title">Recent score activity</h2>
-                <p class="panel-description">Player saves and admin corrections, newest first.</p>
-              </div>
-            </div>
-            <div id="crema-score-activity" class="modal-body" aria-live="polite">
-              <p class="empty-copy">Activity will appear when a score is saved.</p>
-            </div>
-          </section>
-        </section>
-      </section>
       <section id="rhythm-runner-workspace" class="content workspace-view hidden" aria-labelledby="rhythm-runner-title">
         <div id="rhythm-runner-notice" class="notice hidden" role="status"></div>
         <section class="page-heading">
@@ -669,28 +616,6 @@
         </section>
       </section>
     </main>
-  </div>
-
-  <div id="score-edit-backdrop" class="modal-backdrop hidden" role="presentation">
-    <section class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="score-edit-title">
-      <div class="modal-head">
-        <div><h2 id="score-edit-title">Edit best score</h2><p id="score-edit-player"></p></div>
-        <button id="close-score-edit" class="icon-button" type="button" aria-label="Close score editor">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
-        </button>
-      </div>
-      <form id="score-edit-form" class="modal-body">
-        <div class="field">
-          <label for="score-edit-value">Best shift score</label>
-          <input id="score-edit-value" class="score-input" type="number" min="0" max="2147483647" step="1" required>
-        </div>
-        <p id="score-edit-error" class="login-error hidden" role="alert"></p>
-        <div style="display:flex;justify-content:flex-end;gap:9px;margin-top:18px">
-          <button id="cancel-score-edit" class="text-button" type="button">Cancel</button>
-          <button id="save-score-edit" class="launch-primary" type="submit">Save score</button>
-        </div>
-      </form>
-    </section>
   </div>
 
   <div id="rhythm-runner-edit-backdrop" class="modal-backdrop hidden" role="presentation">
@@ -878,7 +803,7 @@
       appId: "1:32843716300:web:52b3617aa1e05a0c4c9469",
       measurementId: "G-PQXJ25LD54"
     };
-    const cremaRushFirebaseConfig = {
+    const gameFirebaseConfig = {
       apiKey: "AIzaSyArTaxXErhHQZ07rwLIOI_qoWCQOyHF4A8",
       authDomain: "carzzy-apps.firebaseapp.com",
       databaseURL: "https://carzzy-apps-default-rtdb.firebaseio.com",
@@ -933,10 +858,8 @@
     let launchLoadSequence = 0;
     let launchMessageTimer;
     let activeWorkspace = "submissions";
-    let cremaAuth;
-    let cremaDb;
-    let cremaScores = [];
-    let editingCremaScore = null;
+    let gameAuth;
+    let gameDb;
     let rhythmRunnerScores = [];
     let editingRhythmRunnerScore = null;
 
@@ -1161,36 +1084,24 @@
 
     function showWorkspace(section) {
       const launches = section === "launches";
-      const cremaScores = section === "crema-scores";
       const rhythmRunner = section === "rhythm-runner";
-      activeWorkspace = cremaScores ? "crema-scores" : rhythmRunner ? "rhythm-runner" : launches ? "launches" : "submissions";
-      $("submissions-workspace").classList.toggle("hidden", launches || cremaScores || rhythmRunner);
+      activeWorkspace = rhythmRunner ? "rhythm-runner" : launches ? "launches" : "submissions";
+      $("submissions-workspace").classList.toggle("hidden", launches || rhythmRunner);
       $("launches-workspace").classList.toggle("hidden", !launches);
-      $("crema-scores-workspace").classList.toggle("hidden", !cremaScores);
       $("rhythm-runner-workspace").classList.toggle("hidden", !rhythmRunner);
-      $("nav-submissions").classList.toggle("active", !launches && !cremaScores && !rhythmRunner);
+      $("nav-submissions").classList.toggle("active", !launches && !rhythmRunner);
       $("nav-launches").classList.toggle("active", launches);
-      $("nav-crema-scores").classList.toggle("active", cremaScores);
       $("nav-rhythm-runner").classList.toggle("active", rhythmRunner);
-      $("nav-submissions").toggleAttribute("aria-current", !launches && !cremaScores && !rhythmRunner);
+      $("nav-submissions").toggleAttribute("aria-current", !launches && !rhythmRunner);
       $("nav-launches").toggleAttribute("aria-current", launches);
-      $("nav-crema-scores").toggleAttribute("aria-current", cremaScores);
       $("nav-rhythm-runner").toggleAttribute("aria-current", rhythmRunner);
-      $("workspace-name").textContent = cremaScores ? "Crema Rush scores" : rhythmRunner ? "Rhythm Runner leaderboard" : launches ? "Launch countdowns" : "Submissions";
-      $("refresh").classList.toggle("hidden", launches || cremaScores || rhythmRunner);
-      $("refresh-label").classList.toggle("hidden", launches || cremaScores || rhythmRunner);
-      if (cremaScores && cremaAuthorized) loadCremaScores();
-      if (rhythmRunner && cremaAuthorized) loadRhythmRunnerScores();
+      $("workspace-name").textContent = rhythmRunner ? "Rhythm Runner leaderboard" : launches ? "Launch countdowns" : "Submissions";
+      $("refresh").classList.toggle("hidden", launches || rhythmRunner);
+      $("refresh-label").classList.toggle("hidden", launches || rhythmRunner);
+      if (rhythmRunner && gameAuthorized) loadRhythmRunnerScores();
     }
 
-    let cremaAuthorized = false;
-
-    function showCremaNotice(message, isError = false) {
-      const notice = $("crema-scores-notice");
-      notice.textContent = message;
-      notice.classList.toggle("error", isError);
-      notice.classList.toggle("hidden", !message);
-    }
+    let gameAuthorized = false;
 
     function showRhythmRunnerNotice(message, isError = false) {
       const notice = $("rhythm-runner-notice");
@@ -1199,322 +1110,68 @@
       notice.classList.toggle("hidden", !message);
     }
 
-    async function checkCremaAdminAccess(user) {
-      cremaAuthorized = false;
-      $("crema-scores-panel").classList.add("hidden");
+    async function checkGameAdminAccess(user) {
+      gameAuthorized = false;
       $("rhythm-runner-panel").classList.add("hidden");
-      if (!user || !cremaDb) {
+      if (!user || !gameDb) {
         const message = "Sign out and sign back in with your admin account to enable score editing.";
-        showCremaNotice(message);
         showRhythmRunnerNotice(message);
         return;
       }
       if (!auth.currentUser || auth.currentUser.email?.toLowerCase() !== user.email?.toLowerCase()) {
         const message = "The game project is signed in as a different account. Sign out and sign back in with the same admin email and password.";
-        showCremaNotice(message);
         showRhythmRunnerNotice(message);
         return;
       }
       try {
-        const adminSnapshot = await getDoc(doc(cremaDb, "adminUsers", user.uid));
+        const adminSnapshot = await getDoc(doc(gameDb, "adminUsers", user.uid));
         if (!adminSnapshot.exists() || adminSnapshot.data().enabled !== true) {
           const message = `Your admin account needs score-edit access. In the carzzy-apps Firebase console, allowlist this account's game-project UID (adminUsers/${user.uid}) with enabled set to true, then deploy the root Firestore rules.`;
-          showCremaNotice(message, true);
           showRhythmRunnerNotice(message, true);
           return;
         }
-        cremaAuthorized = true;
-        $("crema-scores-panel").classList.remove("hidden");
+        gameAuthorized = true;
         $("rhythm-runner-panel").classList.remove("hidden");
-        $("crema-admin-account").textContent = user.email || `Admin UID: ${user.uid}`;
         $("rhythm-runner-admin-account").textContent = user.email || `Admin UID: ${user.uid}`;
-        showCremaNotice("");
         showRhythmRunnerNotice("");
-        if (activeWorkspace === "crema-scores") await loadCremaScores();
         if (activeWorkspace === "rhythm-runner") await loadRhythmRunnerScores();
       } catch (error) {
-        console.error("Unable to verify Crema Rush admin access.", error);
+        console.error("Unable to verify game project admin access.", error);
         const message = error.code === "permission-denied"
           ? "Firestore denied access. Deploy the updated root firestore.rules to the carzzy-apps project, then allowlist this admin account."
           : "Could not connect to the game Firebase project. Check its configuration and try again.";
-        showCremaNotice(message, true);
         showRhythmRunnerNotice(message, true);
       }
     }
 
-    function renderCremaScoreActivity(events) {
-      const container = $("crema-score-activity");
-      container.replaceChildren();
-      if (!events.length) {
-        const empty = document.createElement("p");
-        empty.className = "empty-copy";
-        empty.textContent = "No score activity has been recorded yet.";
-        container.append(empty);
+    async function signInToGameProject(email, password) {
+      if (!gameAuth) {
+        showRhythmRunnerNotice("Game project sign-in is unavailable. Check the game Firebase configuration and try again.", true);
         return;
       }
-      for (const event of events) {
-        const item = document.createElement("div");
-        item.className = "detail-field";
-        const title = document.createElement("div");
-        title.className = "detail-key";
-        title.textContent = event.actorType === "admin" ? "Admin correction" : "Player score saved";
-        const summary = document.createElement("div");
-        summary.className = "detail-value";
-        summary.textContent = event.actorType === "admin"
-          ? `${event.username} · ${Number(event.previousBest).toLocaleString()} → ${Number(event.newBest).toLocaleString()} · edited by ${event.changedBy}`
-          : `${event.username} · best ${Number(event.best).toLocaleString()} · last shift ${Number(event.lastScore).toLocaleString()} · ${Number(event.shifts).toLocaleString()} shift(s)`;
-        const time = document.createElement("div");
-        time.className = "submitter-email";
-        time.textContent = formatDateTime(event.savedAt?.toDate instanceof Function ? event.savedAt.toDate() : null);
-        item.append(title, summary, time);
-        container.append(item);
-      }
-    }
-
-    async function loadCremaScoreActivity() {
-      const container = $("crema-score-activity");
+      showRhythmRunnerNotice("Verifying your admin account for the game project…");
       try {
-        const snapshot = await getDocs(query(
-          collection(cremaDb, "cremaRushScoreEvents"),
-          orderBy("savedAt", "desc"),
-          limit(20)
-        ));
-        renderCremaScoreActivity(snapshot.docs.map((event) => event.data()));
-      } catch (error) {
-        console.error("Unable to load Crema Rush score activity.", error);
-        container.replaceChildren();
-        const message = document.createElement("p");
-        message.className = "score-message error";
-        message.textContent = error.code === "permission-denied"
-          ? "Firestore denied score activity access. Deploy the updated Crema Rush rules."
-          : "Score activity could not be loaded. Check the connection and try again.";
-        container.append(message);
-      }
-    }
-
-    async function signInToCremaProject(email, password) {
-      if (!cremaAuth) {
-        showCremaNotice("Crema Rush authentication is unavailable. Check the game Firebase configuration and try again.", true);
-        return;
-      }
-      showCremaNotice("Verifying your admin account for Crema Rush…");
-      try {
-        const currentUser = cremaAuth.currentUser;
+        const currentUser = gameAuth.currentUser;
         if (currentUser?.email?.toLowerCase() !== email.toLowerCase()) {
-          if (currentUser) await signOut(cremaAuth);
-          await signInWithEmailAndPassword(cremaAuth, email, password);
+          if (currentUser) await signOut(gameAuth);
+          await signInWithEmailAndPassword(gameAuth, email, password);
         }
       } catch (error) {
-        console.error("Could not verify the admin account with the Crema Rush project.", error);
-        showCremaNotice(
+        console.error("Could not verify the admin account with the carzzy-apps (game) project.", error);
+        showRhythmRunnerNotice(
           error.code === "auth/operation-not-allowed"
-            ? "Enable Email/Password sign-in for the Crema Rush Firebase project, then sign in again."
+            ? "Enable Email/Password sign-in for the carzzy-apps (game) Firebase project, then sign in again."
             : error.code === "auth/unauthorized-domain"
-              ? "Add this admin site's domain to the authorized domains for the Crema Rush Firebase project."
+              ? "Add this admin site's domain to the authorized domains for the carzzy-apps (game) Firebase project."
               : error.code === "auth/invalid-credential" || error.code === "auth/user-not-found"
-                ? "This email/password must also be enabled for Email/Password sign-in in the Crema Rush Firebase project. Use the same admin email and password in both projects."
+                ? "This email/password must also be enabled for Email/Password sign-in in the carzzy-apps (game) Firebase project. Use the same admin email and password in both projects."
                 : error.code === "auth/network-request-failed"
                   ? "Could not reach Firebase to verify this admin account. Check the connection and try again."
-            : "Your admin sign-in worked, but Crema Rush could not verify the same email and password. Make sure this admin account can sign in to the game project, then sign out and try again.",
+            : "Your admin sign-in worked, but the game project could not verify the same email and password. Make sure this admin account can sign in to the game project, then sign out and try again.",
           true
         );
       }
     }
-
-    async function loadCremaScores() {
-      if (!cremaAuthorized || !cremaDb) return;
-      const button = $("refresh-crema-scores");
-      button.disabled = true;
-      $("crema-score-count").textContent = "Loading scores…";
-      $("crema-score-rows").replaceChildren();
-      $("crema-score-empty").classList.add("hidden");
-      $("crema-score-message").textContent = "";
-      try {
-        const [currentSnapshot, legacySnapshot] = await Promise.all([
-          getDocs(query(
-            collection(cremaDb, "cremaRushNoGraphicsProgress"),
-            orderBy("best", "desc"),
-            limit(100)
-          )),
-          getDocs(query(
-            collection(cremaDb, "cremaRushProgress"),
-            orderBy("best", "desc"),
-            limit(100)
-          ))
-        ]);
-        const currentIds = new Set(currentSnapshot.docs.map((scoreDoc) => scoreDoc.id));
-        const records = currentSnapshot.docs.map((scoreDoc) => ({
-          id: scoreDoc.id,
-          data: scoreDoc.data(),
-          collection: "cremaRushNoGraphicsProgress",
-          username: ""
-        }));
-        for (const scoreDoc of legacySnapshot.docs) {
-          if (!currentIds.has(scoreDoc.id)) records.push({
-            id: scoreDoc.id,
-            data: scoreDoc.data(),
-            collection: "cremaRushProgress",
-            username: ""
-          });
-        }
-        records.sort((left, right) => right.data.best - left.data.best);
-        records.splice(100);
-        const playerIds = records.map((record) => record.id);
-        const usernameQueries = [];
-        for (let index = 0; index < playerIds.length; index += 30) {
-          usernameQueries.push(getDocs(query(
-            collection(cremaDb, "usernames"),
-            where("uid", "in", playerIds.slice(index, index + 30))
-          )));
-        }
-        const usernameSnapshots = await Promise.all(usernameQueries);
-        const usernamesByUid = new Map();
-        for (const usernames of usernameSnapshots) {
-          for (const usernameDoc of usernames.docs) {
-            usernamesByUid.set(
-              usernameDoc.data().uid,
-              usernameDoc.data().username || usernameDoc.id
-            );
-          }
-        }
-        cremaScores = records.map((record) => ({
-          ...record,
-          username: usernamesByUid.get(record.id) || record.data.username || "Player"
-        }));
-        renderCremaScores();
-        await loadCremaScoreActivity();
-        return true;
-      } catch (error) {
-        console.error("Unable to load Crema Rush scores.", error);
-        $("crema-score-count").textContent = "Scores could not be loaded.";
-        $("crema-score-message").textContent = error.code === "permission-denied"
-          ? "Firestore rules denied score access. Confirm this admin account is enabled in adminUsers and the current game rules are deployed."
-          : "Could not load scores. Check the connection and try again.";
-        $("crema-score-message").classList.add("error");
-        return false;
-      } finally {
-        button.disabled = false;
-      }
-    }
-
-    function renderCremaScores() {
-      const term = $("crema-score-search").value.trim().toLowerCase();
-      const records = cremaScores.filter((record) =>
-        `${record.username} ${record.id}`.toLowerCase().includes(term)
-      );
-      const rows = $("crema-score-rows");
-      rows.replaceChildren();
-      $("crema-score-empty").classList.toggle("hidden", records.length > 0);
-      $("crema-score-count").textContent = `${records.length} player${records.length === 1 ? "" : "s"}`;
-      for (const record of records) {
-        const row = document.createElement("tr");
-        const playerCell = document.createElement("td");
-        playerCell.className = "name-cell";
-        const playerName = document.createElement("div");
-        playerName.className = "submitter-name";
-        playerName.textContent = record.username;
-        const playerId = document.createElement("div");
-        playerId.className = "score-uid";
-        playerId.textContent = record.id;
-        playerCell.append(playerName, playerId);
-        row.append(playerCell);
-        for (const value of [record.data.best, record.data.lastScore, record.data.shifts]) {
-          const cell = document.createElement("td");
-          cell.textContent = Number.isSafeInteger(value) ? value.toLocaleString() : "—";
-          row.append(cell);
-        }
-        const actionCell = document.createElement("td");
-        const editButton = document.createElement("button");
-        editButton.type = "button";
-        editButton.className = "row-button";
-        editButton.dataset.editCremaScore = record.id;
-        editButton.textContent = "Edit best";
-        actionCell.append(editButton);
-        row.append(actionCell);
-        rows.append(row);
-      }
-    }
-
-    function openScoreEditor(record) {
-      editingCremaScore = record;
-      $("score-edit-player").textContent = `${record.username} · ${record.id}`;
-      $("score-edit-value").value = String(record.data.best);
-      $("score-edit-error").textContent = "";
-      $("score-edit-error").classList.add("hidden");
-      $("score-edit-backdrop").classList.remove("hidden");
-      $("score-edit-value").focus();
-      $("score-edit-value").select();
-    }
-
-    function closeScoreEditor() {
-      $("score-edit-backdrop").classList.add("hidden");
-      editingCremaScore = null;
-    }
-
-    async function saveCremaScore(event) {
-      event.preventDefault();
-      if (!cremaAuthorized || !editingCremaScore) return;
-      const score = Number($("score-edit-value").value);
-      if (!Number.isSafeInteger(score) || score < 0 || score > 2147483647) {
-        $("score-edit-error").textContent = "Enter a whole number between 0 and 2,147,483,647.";
-        $("score-edit-error").classList.remove("hidden");
-        return;
-      }
-      const saveButton = $("save-score-edit");
-      saveButton.disabled = true;
-      saveButton.textContent = "Saving…";
-      const editedUsername = editingCremaScore.username;
-      $("score-edit-error").textContent = `Saving ${editingCremaScore.username}'s score to Firebase…`;
-      $("score-edit-error").classList.remove("hidden");
-      $("score-edit-error").classList.remove("error");
-      try {
-        const previousBest = Number(editingCremaScore.data.best) || 0;
-        const scoreDoc = doc(cremaDb, editingCremaScore.collection, editingCremaScore.id);
-        const eventDoc = doc(collection(cremaDb, "cremaRushScoreEvents"));
-        const batch = writeBatch(cremaDb);
-        batch.update(scoreDoc, {
-          best: score,
-          adminRevision: (Number.isSafeInteger(editingCremaScore.data.adminRevision)
-            ? editingCremaScore.data.adminRevision
-            : 0) + 1,
-          username: editingCremaScore.username,
-          updatedAt: serverTimestamp()
-        });
-        batch.set(eventDoc, {
-          actorType: "admin",
-          uid: editingCremaScore.id,
-          username: editingCremaScore.username,
-          previousBest,
-          newBest: score,
-          changedBy: cremaAuth.currentUser.email,
-          gameVersion: "no-graphics",
-          savedAt: serverTimestamp()
-        });
-        await batch.commit();
-        closeScoreEditor();
-        $("crema-score-message").classList.remove("error");
-        $("crema-score-message").textContent = `Saved ${editedUsername}'s score to Firebase. Refreshing scores and activity…`;
-        if (await loadCremaScores()) {
-          $("crema-score-message").classList.remove("error");
-          $("crema-score-message").textContent = `Saved ${editedUsername}'s best score and recorded the change.`;
-        } else {
-          $("crema-score-message").textContent = `Saved ${editedUsername}'s score, but the latest scores could not be refreshed.`;
-          $("crema-score-message").classList.add("error");
-        }
-      } catch (error) {
-        console.error("Unable to update the Crema Rush best score.", error);
-        $("score-edit-error").textContent = error.code === "permission-denied"
-          ? "Firestore denied this edit. Confirm the admin account and score-edit rules are deployed."
-          : "Could not save this score. Check the connection and try again.";
-        $("score-edit-error").classList.remove("hidden");
-      } finally {
-        saveButton.disabled = false;
-        saveButton.textContent = "Save score";
-      }
-    }
-
-    const rhythmRunnerNameAdjectives = ["Neon", "Turbo", "Pixel", "Cosmic", "Lucky", "Rapid", "Sunny", "Silent"];
-    const rhythmRunnerNameAnimals = ["Panda", "Otter", "Falcon", "Tiger", "Comet", "Koala", "Raven", "Gecko"];
 
     function randomRhythmRunnerName() {
       const values = crypto.getRandomValues(new Uint32Array(3));
@@ -1524,7 +1181,7 @@
     }
 
     async function loadRhythmRunnerScores() {
-      if (!cremaAuthorized || !cremaDb) return;
+      if (!gameAuthorized || !gameDb) return;
       const button = $("refresh-rhythm-runner");
       button.disabled = true;
       $("rhythm-runner-count").textContent = "Loading leaderboard…";
@@ -1533,7 +1190,7 @@
       $("rhythm-runner-message").textContent = "";
       try {
         const snapshot = await getDocs(query(
-          collection(cremaDb, "rhythmRunnerScores"),
+          collection(gameDb, "rhythmRunnerScores"),
           orderBy("score", "desc")
         ));
         rhythmRunnerScores = snapshot.docs.map((scoreDoc) => ({
@@ -1622,7 +1279,7 @@
 
     async function saveRhythmRunnerScore(event) {
       event.preventDefault();
-      if (!cremaAuthorized || !editingRhythmRunnerScore) return;
+      if (!gameAuthorized || !editingRhythmRunnerScore) return;
       const username = $("rhythm-runner-edit-username").value.trim();
       const score = Number($("rhythm-runner-edit-score").value);
       if (!/^[A-Za-z0-9_]{2,20}$/.test(username)) {
@@ -1640,7 +1297,7 @@
       saveButton.disabled = true;
       saveButton.textContent = "Saving…";
       try {
-        await updateDoc(doc(cremaDb, "rhythmRunnerScores", editingRhythmRunnerScore.id), {
+        await updateDoc(doc(gameDb, "rhythmRunnerScores", editingRhythmRunnerScore.id), {
           username,
           score,
           updatedAt: serverTimestamp()
@@ -1663,9 +1320,9 @@
     }
 
     async function deleteRhythmRunnerScore(playerId) {
-      if (!cremaAuthorized || !confirm("Delete this Rhythm Runner leaderboard entry? This cannot be undone.")) return;
+      if (!gameAuthorized || !confirm("Delete this Rhythm Runner leaderboard entry? This cannot be undone.")) return;
       try {
-        await deleteDoc(doc(cremaDb, "rhythmRunnerScores", playerId));
+        await deleteDoc(doc(gameDb, "rhythmRunnerScores", playerId));
         if (await loadRhythmRunnerScores()) {
           $("rhythm-runner-message").classList.remove("error");
           $("rhythm-runner-message").textContent = "Leaderboard entry deleted.";
@@ -2242,7 +1899,7 @@
       const password = $("password").value;
       try {
         await signInWithEmailAndPassword(auth, email, password);
-        await signInToCremaProject(email, password);
+        await signInToGameProject(email, password);
       } catch (error) {
         console.error("Firebase sign-in failed.", error);
         loginError.textContent = error.code === "auth/invalid-credential"
@@ -2259,7 +1916,7 @@
 
     $("sign-out").addEventListener("click", async () => {
       try {
-        if (cremaAuth?.currentUser) await signOut(cremaAuth);
+        if (gameAuth?.currentUser) await signOut(gameAuth);
         await signOut(auth);
       } catch (error) {
         console.error("Firebase sign-out failed.", error);
@@ -2269,12 +1926,10 @@
     });
     $("nav-submissions").addEventListener("click", () => showWorkspace("submissions"));
     $("nav-launches").addEventListener("click", () => showWorkspace("launches"));
-    $("nav-crema-scores").addEventListener("click", () => showWorkspace("crema-scores"));
     $("nav-rhythm-runner").addEventListener("click", () => showWorkspace("rhythm-runner"));
     $("refresh").addEventListener("click", loadSubmissions);
     $("refresh-launches").addEventListener("click", loadLaunchCountdowns);
     $("refresh-label").addEventListener("click", loadSubmissions);
-    $("refresh-crema-scores").addEventListener("click", loadCremaScores);
     $("refresh-rhythm-runner").addEventListener("click", loadRhythmRunnerScores);
     $("rhythm-runner-search").addEventListener("input", renderRhythmRunnerScores);
     $("rhythm-runner-rows").addEventListener("click", (event) => {
@@ -2296,19 +1951,6 @@
     $("cancel-rhythm-runner-edit").addEventListener("click", closeRhythmRunnerScoreEditor);
     $("rhythm-runner-edit-backdrop").addEventListener("click", (event) => {
       if (event.target === $("rhythm-runner-edit-backdrop")) closeRhythmRunnerScoreEditor();
-    });
-    $("crema-score-search").addEventListener("input", renderCremaScores);
-    $("crema-score-rows").addEventListener("click", (event) => {
-      const button = event.target.closest("[data-edit-crema-score]");
-      if (!button) return;
-      const record = cremaScores.find((score) => score.id === button.dataset.editCremaScore);
-      if (record) openScoreEditor(record);
-    });
-    $("score-edit-form").addEventListener("submit", saveCremaScore);
-    $("close-score-edit").addEventListener("click", closeScoreEditor);
-    $("cancel-score-edit").addEventListener("click", closeScoreEditor);
-    $("score-edit-backdrop").addEventListener("click", (event) => {
-      if (event.target === $("score-edit-backdrop")) closeScoreEditor();
     });
     searchInput.addEventListener("input", renderRows);
     $("tabs").addEventListener("click", (event) => {
@@ -2409,7 +2051,6 @@
       if (event.key === "Escape") $("detail-backdrop").classList.add("hidden");
       if (event.key === "Escape") $("add-tab-backdrop").classList.add("hidden");
       if (event.key === "Escape") closeLaunchEditor();
-      if (event.key === "Escape") closeScoreEditor();
     });
     $("create-launch").addEventListener("click", () => openLaunchEditor());
     $("close-launch-editor").addEventListener("click", closeLaunchEditor);
@@ -2441,10 +2082,10 @@
       onAuthStateChanged(auth, (user) => {
         authLoading.classList.add("hidden");
         if (!user) {
-          if (cremaAuth?.currentUser) {
-            signOut(cremaAuth).catch((error) => {
-              console.error("Crema Rush sign-out failed.", error);
-              showCremaNotice("Could not sign out from the Crema Rush project. Try again.", true);
+          if (gameAuth?.currentUser) {
+            signOut(gameAuth).catch((error) => {
+              console.error("Game project sign-out failed.", error);
+              showRhythmRunnerNotice("Could not sign out from the carzzy-apps (game) project. Try again.", true);
             });
           }
           showLogin();
@@ -2457,26 +2098,25 @@
           showLogin("Authentication could not be initialized. Check your Firebase configuration.");
         });
       try {
-        const cremaApp = initializeApp(cremaRushFirebaseConfig, "crema-rush-admin");
-        cremaAuth = getAuth(cremaApp);
-        cremaDb = getFirestore(cremaApp);
-        onAuthStateChanged(cremaAuth, (user) => {
-          cremaAuthorized = false;
+        const gameApp = initializeApp(gameFirebaseConfig, "game-admin");
+        gameAuth = getAuth(gameApp);
+        gameDb = getFirestore(gameApp);
+        onAuthStateChanged(gameAuth, (user) => {
+          gameAuthorized = false;
           if (!user) {
-            $("crema-scores-panel").classList.add("hidden");
-            if (auth?.currentUser) {
-              showCremaNotice("Sign out and sign back in with your admin account to enable score editing.");
+                  if (auth?.currentUser) {
+              showRhythmRunnerNotice("Sign out and sign back in with your admin account to enable score editing.");
             }
             return;
           }
-          checkCremaAdminAccess(user);
+          checkGameAdminAccess(user);
         }, (error) => {
-          console.error("Crema Rush authentication state failed.", error);
-          showCremaNotice("Could not initialize Crema Rush sign-in. Check the game Firebase configuration.", true);
+          console.error("Game project authentication state failed.", error);
+          showRhythmRunnerNotice("Could not initialize game project sign-in. Check the game Firebase configuration.", true);
         });
       } catch (error) {
-        console.error("Crema Rush Firebase initialization failed.", error);
-        showCremaNotice("Crema Rush could not be initialized. Check the game Firebase configuration.", true);
+        console.error("Game project Firebase initialization failed.", error);
+        showRhythmRunnerNotice("The game project could not be initialized. Check the game Firebase configuration.", true);
       }
     } catch (error) {
       console.error("Firebase initialization failed.", error);
