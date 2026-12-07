@@ -3,10 +3,10 @@
 //
 // POST /api/contact-submissions/delete  { "id": "<contactSubmissions doc id>" }
 //   Authorization: Bearer <Firebase ID token from the ca-feedback-89122 project>
-// Deletes the contact submission and its images on Cloudinary.
+// Deletes the contact submission and its attachments (images and videos) on Cloudinary.
 // Firestore checks the ID token and the rules (read, then delete) with the
 // admin's own sign-in, so this endpoint can do nothing the admin couldn't.
-// It only deletes images listed on that submission AND tagged "contact-us",
+// It only deletes files listed on that submission AND tagged "contact-us",
 // so it can never remove a profile picture.
 //
 // Secrets (set once in the admin repo):
@@ -55,11 +55,11 @@ async function deleteContactSubmission(request, env) {
   const document = await read.json();
 
   const publicIds = (document.fields?.images?.arrayValue?.values || [])
-    .map((value) => cloudinaryPublicId(value.stringValue))
+    .map((value) => cloudinaryAsset(value.stringValue))
     .filter(Boolean);
   const cloudinaryAuth = publicIds.length ? cloudinaryAuthHeader(env) : null;
   if (publicIds.length && !cloudinaryAuth) {
-    return json({ error: "Cloudinary keys aren't set up on the admin Worker yet, so its images can't be deleted. Nothing was deleted." }, 500);
+    return json({ error: "Cloudinary keys aren't set up on the admin Worker yet, so its attachments can't be deleted. Nothing was deleted." }, 500);
   }
 
   // 2. Delete the submission. Done before the images so that if the rules
@@ -74,24 +74,24 @@ async function deleteContactSubmission(request, env) {
   if (!publicIds.length) return json({ ok: true, submissionDeleted: true, imagesDeleted: 0 });
   const failed = [];
   let deleted = 0;
-  for (const publicId of publicIds) {
-    const result = await deleteContactImage(publicId, cloudinaryAuth);
+  for (const asset of publicIds) {
+    const result = await deleteContactAsset(asset, cloudinaryAuth);
     if (result === "deleted") deleted++;
-    else if (result !== "gone" && result !== "skipped") failed.push(publicId);
+    else if (result !== "gone" && result !== "skipped") failed.push(asset.publicId);
   }
   if (failed.length) {
     return json({
-      error: `The submission was deleted, but ${failed.length} image${failed.length === 1 ? "" : "s"} couldn't be removed from Cloudinary: ${failed.join(", ")}`,
+      error: `The submission was deleted, but ${failed.length} attachment${failed.length === 1 ? "" : "s"} couldn't be removed from Cloudinary: ${failed.join(", ")}`,
       submissionDeleted: true
     }, 502);
   }
   return json({ ok: true, submissionDeleted: true, imagesDeleted: deleted });
 }
 
-// "deleted", "gone" (already missing), "skipped" (not a contact image) or "error".
-async function deleteContactImage(publicId, authHeader) {
+// "deleted", "gone" (already missing), "skipped" (not a contact upload) or "error".
+async function deleteContactAsset({ type, publicId }, authHeader) {
   const path = publicId.split("/").map(encodeURIComponent).join("/");
-  const info = await fetch(`${CLOUDINARY}/resources/image/upload/${path}`, { headers: { Authorization: authHeader } });
+  const info = await fetch(`${CLOUDINARY}/resources/${type}/upload/${path}`, { headers: { Authorization: authHeader } });
   if (info.status === 404) return "gone";
   if (!info.ok) return "error";
   const resource = await info.json();
@@ -99,7 +99,7 @@ async function deleteContactImage(publicId, authHeader) {
 
   const params = new URLSearchParams();
   params.append("public_ids[]", publicId);
-  const response = await fetch(`${CLOUDINARY}/resources/image/upload?${params}`, {
+  const response = await fetch(`${CLOUDINARY}/resources/${type}/upload?${params}`, {
     method: "DELETE",
     headers: { Authorization: authHeader }
   });
@@ -108,15 +108,16 @@ async function deleteContactImage(publicId, authHeader) {
   return status === "deleted" ? "deleted" : status === "not_found" ? "gone" : "error";
 }
 
-// https://res.cloudinary.com/<cloud>/image/upload/v123/<public id>.<ext> → <public id>
-function cloudinaryPublicId(value) {
+// https://res.cloudinary.com/<cloud>/<image|video>/upload/v123/<public id>.<ext>
+//   → { type: "image" | "video", publicId }
+function cloudinaryAsset(value) {
   if (typeof value !== "string") return null;
   let url;
   try { url = new URL(value); } catch { return null; }
   if (url.protocol !== "https:" || url.hostname !== "res.cloudinary.com") return null;
-  const match = url.pathname.match(new RegExp(`^/${CLOUD_NAME}/image/upload/(?:v\\d+/)?(.+?)(?:\\.[A-Za-z0-9]+)?$`));
+  const match = url.pathname.match(new RegExp(`^/${CLOUD_NAME}/(image|video)/upload/(?:v\\d+/)?(.+?)(?:\\.[A-Za-z0-9]+)?$`));
   if (!match) return null;
-  try { return decodeURIComponent(match[1]); } catch { return null; }
+  try { return { type: match[1], publicId: decodeURIComponent(match[2]) }; } catch { return null; }
 }
 
 function cloudinaryAuthHeader(env) {
