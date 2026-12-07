@@ -152,6 +152,26 @@
     .rating-value { color: #9ce9dc; font-size: 11px; font-weight: 700; white-space: nowrap; }
     .row-button { border: 0; background: transparent; color: var(--teal); font-size: 10px; font-weight: 600; cursor: pointer; white-space: nowrap; }
     .row-button:hover { color: #91ffec; }
+    .select-col { width: 34px; padding-right: 0; }
+    .select-col input { width: 15px; height: 15px; margin: 0; accent-color: var(--teal); cursor: pointer; vertical-align: middle; }
+    table.no-select .select-col { display: none; }
+    tbody tr.is-selected { background: rgba(0,209,178,.07); }
+    tbody tr.is-selected:hover { background: rgba(0,209,178,.11); }
+    .row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+    .row-trash { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: 7px; color: #8b9590; background: transparent; cursor: pointer; opacity: 0; transition: opacity .12s, color .12s, background .12s, border-color .12s; }
+    .row-trash svg { width: 15px; height: 15px; }
+    tbody tr:hover .row-trash, .row-trash:focus-visible { opacity: 1; }
+    .row-trash:hover, .row-trash:focus-visible { color: #f29a96; border-color: rgba(242,154,150,.35); background: rgba(242,154,150,.08); outline: none; }
+    .row-trash:disabled { opacity: 1; cursor: wait; }
+    @media (hover: none) { .row-trash { opacity: 1; } }
+    .image-badge { display: inline-flex; align-items: center; gap: 4px; margin-right: 7px; padding: 2px 7px 2px 6px; border: 1px solid rgba(0,209,178,.3); border-radius: 999px; color: #8fe6d8; background: rgba(0,209,178,.08); font-size: 10px; font-weight: 700; vertical-align: 1px; white-space: nowrap; }
+    .image-badge svg { width: 12px; height: 12px; }
+    .bulk-bar { display: flex; align-items: center; gap: 12px; padding: 10px 18px; border-top: 1px solid #202725; background: rgba(0,209,178,.06); color: #cfe9e3; font-size: 11px; }
+    .bulk-bar strong { color: #e8f6f2; }
+    .bulk-bar .bulk-status { color: var(--muted); }
+    .bulk-bar .bulk-spacer { flex: 1; }
+    .bulk-bar .link-button { border: 0; padding: 0; background: transparent; color: var(--muted); font-size: 11px; cursor: pointer; }
+    .bulk-bar .link-button:hover { color: var(--text); }
     .empty-state { min-height: 210px; display: grid; place-items: center; padding: 30px; text-align: center; }
     .empty-icon { width: 44px; height: 44px; display: grid; place-items: center; margin: 0 auto 12px; border: 1px solid #2b3733; border-radius: 13px; color: var(--teal); background: #15201d; }
     .empty-icon svg { width: 21px; height: 21px; }
@@ -484,7 +504,7 @@
         </section>
         <section class="panel" aria-label="Submissions list">
           <div class="panel-heading">
-            <div><h2 id="all-submissions-title" class="panel-title">All Feedback</h2><p class="panel-description">Browse up to 100 records and open one to view its full details.</p></div>
+            <div><h2 id="all-submissions-title" class="panel-title">All Feedback</h2><p class="panel-description">Open one to see its full details. Hover a row to delete it, or tick several to delete them together.</p></div>
             <div class="toolbar">
               <label class="search-wrap">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
@@ -492,9 +512,16 @@
               </label>
             </div>
           </div>
+          <div id="bulk-bar" class="bulk-bar hidden" role="region" aria-label="Selected submissions">
+            <span><strong id="bulk-count">0</strong> selected</span>
+            <span id="bulk-status" class="bulk-status" aria-live="polite"></span>
+            <span class="bulk-spacer"></span>
+            <button id="bulk-clear" class="link-button" type="button">Clear selection</button>
+            <button id="bulk-delete" class="danger-button" type="button">Delete selected</button>
+          </div>
           <div id="table-container" class="table-scroll">
-            <table>
-              <thead><tr><th>Contact</th><th id="rating-heading">Rating</th><th id="message-heading">Details</th><th>Received</th><th></th></tr></thead>
+            <table id="submission-table">
+              <thead><tr><th class="select-col"><input id="select-all" type="checkbox" aria-label="Select all shown submissions"></th><th>Contact</th><th id="rating-heading">Rating</th><th id="message-heading">Details</th><th>Received</th><th></th></tr></thead>
               <tbody id="submission-rows"></tbody>
             </table>
           </div>
@@ -505,7 +532,7 @@
               <p id="empty-copy" class="empty-copy">New form submissions will appear here as soon as they arrive.</p>
             </div>
           </div>
-          <div class="table-footer"><span id="result-count">Loading submissions...</span><span>Up to 100 records</span></div>
+          <div class="table-footer"><span id="result-count">Loading submissions...</span><span id="records-note">Up to 100 records</span></div>
         </section>
       </div>
       <section id="launches-workspace" class="content workspace-view hidden" aria-labelledby="launches-title">
@@ -868,6 +895,12 @@
     let db;
     let submissions = [];
     let openSubmission = null;
+    const selectedIds = new Set();
+    let deleting = false;
+    const TRASH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+    const IMAGE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>';
+    const canDeleteTab = (tab) => tab.kind === "feedback" || tab.kind === "contact";
+    const imageCount = (data) => Array.isArray(data?.images) ? data.images.length : 0;
     let launchCountdowns = [];
     let launchFilter = "all";
     let editingLaunchId = null;
@@ -1814,6 +1847,9 @@
       $("all-submissions-title").textContent = `All ${tab.label}`;
       $("message-heading").textContent = tab.kind === "feedback" ? "Feedback" : tab.kind === "contact" ? "Message" : "Details";
       $("rating-heading").classList.toggle("hidden", tab.kind !== "feedback");
+      $("submission-table").classList.toggle("no-select", !canDeleteTab(tab));
+      $("records-note").textContent = tab.kind === "contact" ? "All messages" : "Up to 100 records";
+      selectedIds.clear();
       renderTabs();
       renderStats(submissions);
       renderRows();
@@ -1837,6 +1873,7 @@
           ? "Try another name, email, subject, or keyword."
           : `New ${currentTab.label.toLowerCase()} will appear here as soon as they arrive.`;
         rows.replaceChildren();
+        renderSelection([]);
         return;
       }
 
@@ -1850,14 +1887,20 @@
         const date = submissionDate(data);
         const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("") || "?";
         const details = escapeHtml(JSON.stringify({ id, data }));
-        return `<tr>
+        const images = imageCount(data);
+        const selectable = canDeleteTab(currentTab);
+        const selected = selectedIds.has(id);
+        const badge = images ? `<span class="image-badge" title="${images} image${images === 1 ? "" : "s"} attached">${IMAGE_ICON}${images}</span>` : "";
+        return `<tr data-id="${escapeHtml(id)}"${selected ? ' class="is-selected"' : ""}>
+          <td class="select-col">${selectable ? `<input type="checkbox" data-select="${escapeHtml(id)}" aria-label="Select submission from ${escapeHtml(name)}"${selected ? " checked" : ""}>` : ""}</td>
           <td class="name-cell"><div class="submitter"><div class="submitter-avatar">${escapeHtml(initials)}</div><div style="min-width:0"><div class="submitter-name">${escapeHtml(name)}</div><div class="submitter-email">${email ? `<a class="email-link" href="${escapeHtml(mailtoHref(email))}">${escapeHtml(email)}</a>` : escapeHtml(id)}</div></div></div></td>
           ${currentTab.kind === "feedback" ? `<td><span class="rating-value" aria-label="${escapeHtml(rating || "No")} out of 5">${escapeHtml(rating || "—")} / 5</span></td>` : ""}
-          <td style="max-width:230px"><span title="${escapeHtml(message)}">${escapeHtml(message ? (message.length > 64 ? `${message.slice(0, 64)}…` : message) : "—")}</span></td>
+          <td style="max-width:230px">${badge}<span title="${escapeHtml(message)}">${escapeHtml(message ? (message.length > 64 ? `${message.slice(0, 64)}…` : message) : (images ? "" : "—"))}</span></td>
           <td style="white-space:nowrap">${escapeHtml(formatDateTime(date))}</td>
-          <td><button class="row-button" type="button" data-submission="${details}">View</button></td>
+          <td><div class="row-actions"><button class="row-button" type="button" data-submission="${details}">View</button>${selectable ? `<button class="row-trash" type="button" data-trash="${escapeHtml(id)}" aria-label="Delete submission from ${escapeHtml(name)}" title="Delete">${TRASH_ICON}</button>` : ""}</div></td>
         </tr>`;
       }).join("");
+      renderSelection(filtered);
     }
 
     function showDetails(submission) {
@@ -1917,11 +1960,10 @@
         $("modal-body").append(content);
       }
       openSubmission = submission;
-      const canDelete = currentTab.kind === "feedback" || currentTab.kind === "contact";
-      $("modal-foot").classList.toggle("hidden", !canDelete);
-      const imageCount = Array.isArray(data.images) ? data.images.length : 0;
-      $("delete-message").textContent = imageCount
-        ? `Deleting also removes ${imageCount === 1 ? "its image" : `its ${imageCount} images`} from Cloudinary.`
+      $("modal-foot").classList.toggle("hidden", !canDeleteTab(currentTab));
+      const images = imageCount(data);
+      $("delete-message").textContent = images
+        ? `Deleting also removes ${images === 1 ? "its image" : `its ${images} images`} from Cloudinary.`
         : "";
       $("delete-message").classList.remove("error");
       $("delete-submission").disabled = false;
@@ -1930,22 +1972,38 @@
       $("close-modal").focus();
     }
 
-    // Contact messages are deleted by the Worker (worker.js), which also removes
-    // their Cloudinary images; feedback has no images, so it's deleted here.
-    async function deleteSubmission() {
-      const submission = openSubmission;
-      const tab = currentTab;
-      if (!submission || (tab.kind !== "feedback" && tab.kind !== "contact")) return;
-      const name = findField(submission.data, ["username", "name"]) || "this submission";
-      if (!confirm(`Delete the submission from ${name}? This cannot be undone.`)) return;
+    function visibleSubmissions() {
+      const term = searchInput.value.trim().toLowerCase();
+      return submissions.filter(({ id, data }) => `${id} ${JSON.stringify(data)}`.toLowerCase().includes(term));
+    }
 
-      const button = $("delete-submission");
-      const message = $("delete-message");
-      button.disabled = true;
-      button.textContent = "Deleting…";
-      message.classList.remove("error");
-      message.textContent = "";
-      let removed = false;
+    function renderSelection(shown = visibleSubmissions()) {
+      for (const id of [...selectedIds]) {
+        if (!submissions.some((item) => item.id === id)) selectedIds.delete(id);
+      }
+      const count = selectedIds.size;
+      $("bulk-bar").classList.toggle("hidden", count === 0 || !canDeleteTab(currentTab));
+      $("bulk-count").textContent = String(count);
+      if (!deleting) $("bulk-status").textContent = "";
+      const shownSelected = shown.filter((item) => selectedIds.has(item.id)).length;
+      const selectAll = $("select-all");
+      selectAll.checked = shown.length > 0 && shownSelected === shown.length;
+      selectAll.indeterminate = shownSelected > 0 && shownSelected < shown.length;
+      selectAll.disabled = shown.length === 0 || deleting;
+    }
+
+    function removeFromList(ids) {
+      const gone = new Set(ids);
+      submissions = submissions.filter((item) => !gone.has(item.id));
+      for (const id of gone) selectedIds.delete(id);
+      renderStats(submissions);
+      renderRows();
+    }
+
+    // Deletes one submission. Contact messages go through the Worker
+    // (worker.js), which also removes their Cloudinary images; feedback has no
+    // images, so it's deleted here. Resolves to { removed, error }.
+    async function deleteOne(tab, submission) {
       try {
         if (tab.kind === "contact") {
           const token = await auth.currentUser.getIdToken();
@@ -1955,28 +2013,105 @@
             body: JSON.stringify({ id: submission.id })
           });
           const result = await response.json().catch(() => ({}));
-          removed = response.ok || result.submissionDeleted === true;
-          if (!response.ok) throw new Error(result.error || `Delete failed (${response.status}).`);
-        } else {
-          await deleteDoc(doc(db, tab.collection, submission.id));
-          removed = true;
+          const removed = response.ok || result.submissionDeleted === true;
+          return { removed, error: response.ok ? "" : (result.error || `Delete failed (${response.status}).`) };
         }
-        $("detail-backdrop").classList.add("hidden");
+        await deleteDoc(doc(db, tab.collection, submission.id));
+        return { removed: true, error: "" };
       } catch (error) {
         console.error("Unable to delete submission.", error);
-        message.textContent = error.code === "permission-denied"
-          ? "Firestore rules don't allow deleting yet. Deploy the updated firestore.rules."
-          : error.message || "Could not delete this submission.";
-        message.classList.add("error");
-        button.disabled = removed;
-        button.textContent = removed ? "Deleted" : "Delete submission";
-      } finally {
-        if (removed && tab === currentTab) {
-          submissions = submissions.filter((item) => item.id !== submission.id);
-          renderStats(submissions);
-          renderRows();
-        }
+        return {
+          removed: false,
+          error: error.code === "permission-denied"
+            ? "Firestore rules don't allow deleting yet. Deploy the updated firestore.rules."
+            : error.message || "Could not delete this submission."
+        };
       }
+    }
+
+    function describe(list) {
+      if (list.length === 1) {
+        const name = findField(list[0].data, ["username", "name"]) || "this person";
+        const images = imageCount(list[0].data);
+        return `the submission from ${name}${images ? ` and its ${images === 1 ? "image" : `${images} images`}` : ""}`;
+      }
+      const images = list.reduce((total, item) => total + imageCount(item.data), 0);
+      return `${list.length} submissions${images ? ` and their ${images === 1 ? "image" : `${images} images`}` : ""}`;
+    }
+
+    // Deletes a list of submissions one at a time. Returns the error messages.
+    async function deleteMany(list, onProgress = () => {}) {
+      const tab = currentTab;
+      const removedIds = [];
+      const errors = [];
+      deleting = true;
+      for (const [index, submission] of list.entries()) {
+        onProgress(index, list.length);
+        const { removed, error } = await deleteOne(tab, submission);
+        if (removed) removedIds.push(submission.id);
+        if (error) errors.push(list.length === 1 ? error : `${findField(submission.data, ["username", "name"]) || submission.id}: ${error}`);
+      }
+      deleting = false;
+      if (tab === currentTab && removedIds.length) removeFromList(removedIds);
+      else renderSelection();
+      return errors;
+    }
+
+    function showDeleteErrors(errors) {
+      if (!errors.length) return;
+      $("load-error").textContent = errors.length === 1 ? errors[0] : `${errors.length} couldn't be deleted. ${errors.join(" · ")}`;
+      $("load-error").classList.remove("hidden");
+    }
+
+    // Delete button in the details popup.
+    async function deleteSubmission() {
+      const submission = openSubmission;
+      if (!submission || !canDeleteTab(currentTab) || deleting) return;
+      if (!confirm(`Delete ${describe([submission])}? This cannot be undone.`)) return;
+      const button = $("delete-submission");
+      const message = $("delete-message");
+      button.disabled = true;
+      button.textContent = "Deleting…";
+      message.classList.remove("error");
+      message.textContent = "";
+      const errors = await deleteMany([submission]);
+      if (!errors.length || !submissions.some((item) => item.id === submission.id)) {
+        $("detail-backdrop").classList.add("hidden");
+        showDeleteErrors(errors);
+        return;
+      }
+      message.textContent = errors[0];
+      message.classList.add("error");
+      button.disabled = false;
+      button.textContent = "Delete submission";
+    }
+
+    // Trash button on a row.
+    async function trashRow(id, button) {
+      const submission = submissions.find((item) => item.id === id);
+      if (!submission || deleting) return;
+      if (!confirm(`Delete ${describe([submission])}? This cannot be undone.`)) return;
+      $("load-error").classList.add("hidden");
+      button.disabled = true;
+      showDeleteErrors(await deleteMany([submission]));
+      if (button.isConnected) button.disabled = false;
+    }
+
+    // "Delete selected" in the bulk bar.
+    async function deleteSelected() {
+      const list = submissions.filter((item) => selectedIds.has(item.id));
+      if (!list.length || deleting) return;
+      if (!confirm(`Delete ${describe(list)}? This cannot be undone.`)) return;
+      $("load-error").classList.add("hidden");
+      $("bulk-delete").disabled = true;
+      $("bulk-clear").disabled = true;
+      const errors = await deleteMany(list, (index, total) => {
+        $("bulk-status").textContent = `Deleting ${index + 1} of ${total}…`;
+      });
+      $("bulk-status").textContent = "";
+      $("bulk-delete").disabled = false;
+      $("bulk-clear").disabled = false;
+      showDeleteErrors(errors);
     }
 
     async function loadSubmissions() {
@@ -2162,6 +2297,9 @@
       if (event.target === $("add-tab-backdrop")) $("add-tab-backdrop").classList.add("hidden");
     });
     rows.addEventListener("click", (event) => {
+      const trash = event.target.closest("[data-trash]");
+      if (trash) { trashRow(trash.dataset.trash, trash); return; }
+      if (event.target.closest("[data-select]")) return;
       const button = event.target.closest("[data-submission]");
       if (!button) return;
       try {
@@ -2175,6 +2313,23 @@
     });
     $("close-modal").addEventListener("click", () => $("detail-backdrop").classList.add("hidden"));
     $("delete-submission").addEventListener("click", deleteSubmission);
+    rows.addEventListener("change", (event) => {
+      const box = event.target.closest("[data-select]");
+      if (!box) return;
+      if (box.checked) selectedIds.add(box.dataset.select);
+      else selectedIds.delete(box.dataset.select);
+      box.closest("tr").classList.toggle("is-selected", box.checked);
+      renderSelection();
+    });
+    $("select-all").addEventListener("change", (event) => {
+      for (const item of visibleSubmissions()) {
+        if (event.target.checked) selectedIds.add(item.id);
+        else selectedIds.delete(item.id);
+      }
+      renderRows();
+    });
+    $("bulk-clear").addEventListener("click", () => { selectedIds.clear(); renderRows(); });
+    $("bulk-delete").addEventListener("click", deleteSelected);
     $("detail-backdrop").addEventListener("click", (event) => {
       if (event.target === $("detail-backdrop")) $("detail-backdrop").classList.add("hidden");
     });
