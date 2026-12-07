@@ -188,6 +188,16 @@
     .detail-key { color: #7e8984; font-size: 9px; font-weight: 700; letter-spacing: .75px; text-transform: uppercase; margin-bottom: 6px; }
     .detail-value { color: #dce3df; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
     .form-hint { color: var(--muted); font-size: 10px; line-height: 1.6; margin: 3px 0 15px; }
+    .detail-images { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+    .detail-images a { display: block; aspect-ratio: 1; overflow: hidden; border: 1px solid #303a36; border-radius: 8px; background: #0d1110; transition: border-color .15s; }
+    .detail-images a:hover { border-color: var(--teal); }
+    .detail-images img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .modal-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px; border-top: 1px solid var(--line); }
+    .modal-foot p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .modal-foot p.error { color: #ffaaa7; }
+    .danger-button { flex: none; height: 34px; padding: 0 14px; border: 1px solid rgba(242,154,150,.45); border-radius: 8px; color: #f29a96; background: transparent; font-size: 11px; font-weight: 700; cursor: pointer; transition: background .15s, color .15s; }
+    .danger-button:hover { background: #f29a96; color: #1a0c0b; }
+    .danger-button:disabled { opacity: .6; cursor: wait; }
     .workspace-view.hidden { display: none; }
     .score-uid { color: #b7c8c0; font-family: ui-monospace, monospace; }
     .score-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 24px 0 14px; }
@@ -685,6 +695,10 @@
         </button>
       </div>
       <div id="modal-body" class="modal-body"></div>
+      <div id="modal-foot" class="modal-foot hidden">
+        <p id="delete-message" aria-live="polite"></p>
+        <button id="delete-submission" class="danger-button" type="button">Delete submission</button>
+      </div>
     </section>
   </div>
 
@@ -853,6 +867,7 @@
     let auth;
     let db;
     let submissions = [];
+    let openSubmission = null;
     let launchCountdowns = [];
     let launchFilter = "all";
     let editingLaunchId = null;
@@ -1863,7 +1878,27 @@
           : value?.seconds != null
             ? formatDateTime(new Date(value.seconds * 1000))
             : displayValue(value);
-        if (isEmailField(key) && text) {
+        const imageUrls = key === "images" && Array.isArray(value)
+          ? value.filter((url) => typeof url === "string" && url.startsWith("https://res.cloudinary.com/"))
+          : [];
+        if (imageUrls.length) {
+          const grid = document.createElement("div");
+          grid.className = "detail-images";
+          for (const url of imageUrls) {
+            const link = document.createElement("a");
+            link.href = url;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            const img = document.createElement("img");
+            img.src = url;
+            img.alt = "Attached image";
+            img.loading = "lazy";
+            link.append(img);
+            grid.append(link);
+          }
+          content.style.whiteSpace = "normal";
+          content.append(grid);
+        } else if (isEmailField(key) && text) {
           const link = document.createElement("a");
           link.className = "email-link";
           link.href = mailtoHref(text);
@@ -1881,8 +1916,67 @@
         content.textContent = "This submission has no fields.";
         $("modal-body").append(content);
       }
+      openSubmission = submission;
+      const canDelete = currentTab.kind === "feedback" || currentTab.kind === "contact";
+      $("modal-foot").classList.toggle("hidden", !canDelete);
+      const imageCount = Array.isArray(data.images) ? data.images.length : 0;
+      $("delete-message").textContent = imageCount
+        ? `Deleting also removes ${imageCount === 1 ? "its image" : `its ${imageCount} images`} from Cloudinary.`
+        : "";
+      $("delete-message").classList.remove("error");
+      $("delete-submission").disabled = false;
+      $("delete-submission").textContent = "Delete submission";
       $("detail-backdrop").classList.remove("hidden");
       $("close-modal").focus();
+    }
+
+    // Contact messages are deleted by the Worker (worker.js), which also removes
+    // their Cloudinary images; feedback has no images, so it's deleted here.
+    async function deleteSubmission() {
+      const submission = openSubmission;
+      const tab = currentTab;
+      if (!submission || (tab.kind !== "feedback" && tab.kind !== "contact")) return;
+      const name = findField(submission.data, ["username", "name"]) || "this submission";
+      if (!confirm(`Delete the submission from ${name}? This cannot be undone.`)) return;
+
+      const button = $("delete-submission");
+      const message = $("delete-message");
+      button.disabled = true;
+      button.textContent = "Deleting…";
+      message.classList.remove("error");
+      message.textContent = "";
+      let removed = false;
+      try {
+        if (tab.kind === "contact") {
+          const token = await auth.currentUser.getIdToken();
+          const response = await fetch("/api/contact-submissions/delete", {
+            method: "POST",
+            headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ id: submission.id })
+          });
+          const result = await response.json().catch(() => ({}));
+          removed = response.ok || result.submissionDeleted === true;
+          if (!response.ok) throw new Error(result.error || `Delete failed (${response.status}).`);
+        } else {
+          await deleteDoc(doc(db, tab.collection, submission.id));
+          removed = true;
+        }
+        $("detail-backdrop").classList.add("hidden");
+      } catch (error) {
+        console.error("Unable to delete submission.", error);
+        message.textContent = error.code === "permission-denied"
+          ? "Firestore rules don't allow deleting yet. Deploy the updated firestore.rules."
+          : error.message || "Could not delete this submission.";
+        message.classList.add("error");
+        button.disabled = removed;
+        button.textContent = removed ? "Deleted" : "Delete submission";
+      } finally {
+        if (removed && tab === currentTab) {
+          submissions = submissions.filter((item) => item.id !== submission.id);
+          renderStats(submissions);
+          renderRows();
+        }
+      }
     }
 
     async function loadSubmissions() {
@@ -2077,6 +2171,7 @@
       }
     });
     $("close-modal").addEventListener("click", () => $("detail-backdrop").classList.add("hidden"));
+    $("delete-submission").addEventListener("click", deleteSubmission);
     $("detail-backdrop").addEventListener("click", (event) => {
       if (event.target === $("detail-backdrop")) $("detail-backdrop").classList.add("hidden");
     });

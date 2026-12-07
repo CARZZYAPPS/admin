@@ -1,12 +1,16 @@
 // Cloudflare Worker that serves admin.carzzyapps.com. GitHub Actions deploys it
 // with `wrangler deploy` on every push to main
 // (.github/workflows/deploy-cloudflare.yml). Files listed in .assetsignore
-// aren't published.
+// aren't published. worker.js handles /api/* requests; its Cloudinary keys are
+// secrets (npx wrangler secret put CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET).
 {
   "name": "carzzyapps-admin",
+  "main": "worker.js",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
   },

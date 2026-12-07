@@ -8,3 +8,4 @@ CLAUDE.md
 firestore.rules
 node_modules
 .wrangler
+worker.js
