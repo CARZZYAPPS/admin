@@ -1322,7 +1322,11 @@
     }
 
     async function deleteRhythmRunnerScore(playerId) {
-      if (!gameAuthorized || !confirm("Delete this Rhythm Runner leaderboard entry? This cannot be undone.")) return;
+      if (!gameAuthorized) return;
+      if (!await confirmDelete({
+        title: "Delete leaderboard entry?",
+        message: "This Rhythm Runner leaderboard entry will be deleted."
+      })) return;
       try {
         await deleteDoc(doc(gameDb, "rhythmRunnerScores", playerId));
         if (await loadRhythmRunnerScores()) {
@@ -1465,7 +1469,10 @@
         return;
       }
       if (!launch) return;
-      if (action === "delete" && !window.confirm(`Delete “${launch.data.title}”? This cannot be undone.`)) return;
+      if (action === "delete" && !await confirmDelete({
+        title: "Delete countdown?",
+        message: `“${launch.data.title || "Untitled countdown"}” will be deleted and its public page will stop working.`
+      })) return;
       button.disabled = true;
       try {
         if (action === "delete") {
