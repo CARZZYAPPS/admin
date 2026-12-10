@@ -66,7 +66,7 @@
       background: #0d1010; border-right: 1px solid var(--line);
     }
     .brand { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 0 10px 34px; }
-    .brand-logo { display: block; width: 145px; height: 36px; object-fit: contain; object-position: left center; }
+    .brand-logo { display: block; width: 150px; height: 45px; object-fit: contain; object-position: left center; }
     .brand-name { font: 800 14px Manrope, sans-serif; letter-spacing: -.35px; }
     .brand-caption { color: var(--muted); font-size: 11px; margin-top: 2px; }
     .nav-label { color: #68726e; font-size: 10px; font-weight: 700; letter-spacing: 1.25px; padding: 0 12px 10px; text-transform: uppercase; }
@@ -184,7 +184,7 @@
     .login-screen { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(ellipse at 50% 42%, #15201e 0%, #0a0c0c 58%); }
     .login-card { width: min(100%, 390px); padding: 34px; border: 1px solid #28312e; border-radius: 15px; background: rgba(17,21,21,.95); box-shadow: 0 24px 80px rgba(0,0,0,.35); }
     .login-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; margin-bottom: 29px; }
-    .login-brand .brand-logo { width: 205px; height: 49px; }
+    .login-brand .brand-logo { width: 205px; height: 61px; }
     .login-card h1 { font-size: 23px; margin: 0 0 8px; }
     .login-card .subtitle { line-height: 1.55; margin-bottom: 25px; }
     .field { margin: 0 0 15px; }
@@ -585,7 +585,7 @@
         </div>
       </section>
       <section id="rhythm-runner-workspace" class="content workspace-view hidden" aria-labelledby="rhythm-runner-title">
-        <div id="rhythm-runner-notice" class="notice hidden" role="status"></div>
+        <div id="rhythm-runner-notice" class="notice" role="status">Checking admin access to the game project…</div>
         <section class="page-heading">
           <div>
             <div class="eyebrow">Game admin</div>
@@ -623,7 +623,7 @@
         </section>
       </section>
       <section id="xp-workspace" class="content workspace-view hidden" aria-labelledby="xp-title">
-        <div id="xp-notice" class="notice hidden" role="status"></div>
+        <div id="xp-notice" class="notice" role="status">Checking admin access to the game project…</div>
         <section class="page-heading">
           <div>
             <div class="eyebrow">Game admin</div>
@@ -1244,6 +1244,22 @@
           : "Could not connect to the game Firebase project. Check its configuration and try again.";
         showRhythmRunnerNotice(message, true);
       }
+    }
+
+    // Runs once both projects have restored their sign-in, whichever loads
+    // first, so the admin check never stops early and leaves the page blank.
+    async function syncGameAccess() {
+      if (!auth || !gameAuth) return;
+      await Promise.all([auth.authStateReady(), gameAuth.authStateReady()]);
+      if (!auth.currentUser) return;
+      if (!gameAuth.currentUser) {
+        gameAuthorized = false;
+        $("rhythm-runner-panel").classList.add("hidden");
+        $("xp-panel").classList.add("hidden");
+        showRhythmRunnerNotice("Sign out and sign back in with your admin account to enable game editing.");
+        return;
+      }
+      await checkGameAdminAccess(gameAuth.currentUser);
     }
 
     async function signInToGameProject(email, password) {
@@ -2424,6 +2440,7 @@
           return;
         }
           showDashboard(user);
+          syncGameAccess();
         }, (error) => {
           authLoading.classList.add("hidden");
           console.error("Firebase authentication state failed.", error);
@@ -2435,13 +2452,7 @@
         gameDb = getFirestore(gameApp);
         onAuthStateChanged(gameAuth, (user) => {
           gameAuthorized = false;
-          if (!user) {
-                  if (auth?.currentUser) {
-              showRhythmRunnerNotice("Sign out and sign back in with your admin account to enable score editing.");
-            }
-            return;
-          }
-          checkGameAdminAccess(user);
+          syncGameAccess();
         }, (error) => {
           console.error("Game project authentication state failed.", error);
           showRhythmRunnerNotice("Could not initialize game project sign-in. Check the game Firebase configuration.", true);
