@@ -15,6 +15,8 @@ A static Firebase Authentication and Cloud Firestore workspace for browsing Carz
 8. Serve or deploy this page over HTTP(S), such as with Firebase Hosting. Opening it directly as a `file:` URL does not support the Firebase module imports.
 9. The **Rhythm Runner leaderboard** workspace reads all `rhythmRunnerScores` records from the `carzzy-apps` project and lets the allowlisted admin edit or delete scores and usernames. Its edit form includes a random username generator. Deploy the root repository's `firestore.rules` and `submitRhythmRunnerScore` Cloud Function to that project; the public game calls the function to validate usernames and save best scores.
 
+10. The **Carzzy XP** workspace lists every player's XP (`xpPlayers` in the `carzzy-apps` project, joined with `usernames` for names) and lets the allowlisted admin set a player's total or add/subtract XP. Only the `xp` field is changed; streaks and bests stay with the Worker. Tick **Include players with no XP yet** to give XP to a signed-up player who hasn't earned any. It needs the main site's `firestore.rules`, which let `adminUsers` read `xpPlayers` and change only `xp`.
+
 ## Deleting submissions
 
 Open a Feedback or Contact Form submission and choose **Delete submission**. Contact messages can carry up to 5 attachments (images or videos) that the contact page uploaded to Cloudinary (tagged `contact-us`); they're stored in the `images` field, shown in the details and deleted with the message.

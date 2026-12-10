@@ -239,6 +239,7 @@
     .score-input:focus { border-color: rgba(0,209,178,.6); }
     .score-message { min-height: 18px; margin: 12px 0 0; color: var(--muted); font-size: 11px; }
     .score-message.error { color: #ffaaa7; }
+    .xp-toggle { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; cursor: pointer; }
     .score-edit-form { display: flex; align-items: center; gap: 8px; }
     .score-edit-form .text-button { padding: 8px 10px; }
     .launch-hero {
@@ -446,6 +447,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 18h3l3-12 4 12 3-8 2 4h2"/></svg>
           Rhythm Runner leaderboard
         </button>
+        <button id="nav-xp" class="nav-item" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7Z"/></svg>
+          Carzzy XP
+        </button>
       </div>
       <div class="sidebar-bottom">
         <div class="secure-note">
@@ -617,6 +622,45 @@
           <p id="rhythm-runner-message" class="score-message" role="status" aria-live="polite"></p>
         </section>
       </section>
+      <section id="xp-workspace" class="content workspace-view hidden" aria-labelledby="xp-title">
+        <div id="xp-notice" class="notice hidden" role="status"></div>
+        <section class="page-heading">
+          <div>
+            <div class="eyebrow">Game admin</div>
+            <h1 id="xp-title">Carzzy XP</h1>
+            <p class="subtitle">Review and edit each player's Carzzy XP total.</p>
+          </div>
+        </section>
+        <section id="xp-panel" class="hidden">
+          <div class="score-toolbar">
+            <div><h2>Players</h2><p id="xp-admin-account"></p></div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <label class="xp-toggle"><input id="xp-show-all" type="checkbox"> Include players with no XP yet</label>
+              <button id="refresh-xp" class="text-button" type="button">Refresh</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-heading">
+              <div><h2 class="panel-title">Player XP</h2><p class="panel-description">Highest XP first.</p></div>
+              <label class="search-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
+                <input id="xp-search" class="search-input" type="search" placeholder="Search username or player ID" aria-label="Search players">
+              </label>
+            </div>
+            <div class="table-scroll">
+              <table class="score-table">
+                <thead><tr><th>Player</th><th>XP</th><th>Tier</th><th>Streak</th><th></th></tr></thead>
+                <tbody id="xp-rows"></tbody>
+              </table>
+            </div>
+            <div id="xp-empty" class="empty-state hidden">
+              <div><div class="empty-title">No players found</div><p class="empty-copy">Players appear here once they earn XP.</p></div>
+            </div>
+            <div class="table-footer"><span id="xp-count">Connect to load players.</span><span>Saved in the carzzy-apps Firebase project</span></div>
+          </div>
+          <p id="xp-message" class="score-message" role="status" aria-live="polite"></p>
+        </section>
+      </section>
     </main>
   </div>
 
@@ -644,6 +688,36 @@
         <div style="display:flex;justify-content:flex-end;gap:9px;margin-top:18px">
           <button id="cancel-rhythm-runner-edit" class="text-button" type="button">Cancel</button>
           <button id="save-rhythm-runner-edit" class="launch-primary" type="submit">Save entry</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div id="xp-edit-backdrop" class="modal-backdrop hidden" role="presentation">
+    <section class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="xp-edit-title">
+      <div class="modal-head">
+        <div><h2 id="xp-edit-title">Edit Carzzy XP</h2><p id="xp-edit-player"></p></div>
+        <button id="close-xp-edit" class="icon-button" type="button" aria-label="Close XP editor">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="xp-edit-form" class="modal-body">
+        <div class="field">
+          <label for="xp-edit-value">Total XP</label>
+          <input id="xp-edit-value" class="score-input" style="width:180px" type="number" min="0" max="1000000000" step="1" required>
+        </div>
+        <div class="field">
+          <label for="xp-edit-adjust">Or add / subtract</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="xp-edit-adjust" class="score-input" style="width:180px" type="number" step="1" placeholder="e.g. 500 or -500">
+            <button id="xp-apply-adjust" class="text-button" type="button">Apply</button>
+          </div>
+        </div>
+        <p id="xp-edit-tier" class="form-hint"></p>
+        <p id="xp-edit-error" class="login-error hidden" role="alert"></p>
+        <div style="display:flex;justify-content:flex-end;gap:9px;margin-top:18px">
+          <button id="cancel-xp-edit" class="text-button" type="button">Cancel</button>
+          <button id="save-xp-edit" class="launch-primary" type="submit">Save XP</button>
         </div>
       </form>
     </section>
@@ -793,7 +867,7 @@
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
     import {
       addDoc, collection, deleteDoc, doc, getDoc, getDocs, getFirestore,
-      limit, orderBy, query, serverTimestamp, Timestamp, updateDoc, where, writeBatch
+      limit, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -864,6 +938,18 @@
     let gameDb;
     let rhythmRunnerScores = [];
     let editingRhythmRunnerScore = null;
+    let xpPlayers = [];
+    let editingXpPlayer = null;
+    const XP_MAX = 1000000000;
+    // Keep in step with TIERS in worker/xp.js (main site repo).
+    const XP_TIERS = [
+      { name: "Rookie", min: 0 },
+      { name: "Challenger", min: 10000 },
+      { name: "Pro", min: 50000 },
+      { name: "Elite", min: 150000 },
+      { name: "Master", min: 400000 },
+      { name: "Legend", min: 1000000 }
+    ];
 
     function showSetupNotice(message) {
       setupNotice.textContent = message;
@@ -1087,20 +1173,26 @@
     function showWorkspace(section) {
       const launches = section === "launches";
       const rhythmRunner = section === "rhythm-runner";
-      activeWorkspace = rhythmRunner ? "rhythm-runner" : launches ? "launches" : "submissions";
-      $("submissions-workspace").classList.toggle("hidden", launches || rhythmRunner);
+      const xp = section === "xp";
+      const submissionsView = !launches && !rhythmRunner && !xp;
+      activeWorkspace = xp ? "xp" : rhythmRunner ? "rhythm-runner" : launches ? "launches" : "submissions";
+      $("submissions-workspace").classList.toggle("hidden", !submissionsView);
       $("launches-workspace").classList.toggle("hidden", !launches);
       $("rhythm-runner-workspace").classList.toggle("hidden", !rhythmRunner);
-      $("nav-submissions").classList.toggle("active", !launches && !rhythmRunner);
+      $("xp-workspace").classList.toggle("hidden", !xp);
+      $("nav-submissions").classList.toggle("active", submissionsView);
       $("nav-launches").classList.toggle("active", launches);
       $("nav-rhythm-runner").classList.toggle("active", rhythmRunner);
-      $("nav-submissions").toggleAttribute("aria-current", !launches && !rhythmRunner);
+      $("nav-xp").classList.toggle("active", xp);
+      $("nav-submissions").toggleAttribute("aria-current", submissionsView);
       $("nav-launches").toggleAttribute("aria-current", launches);
       $("nav-rhythm-runner").toggleAttribute("aria-current", rhythmRunner);
-      $("workspace-name").textContent = rhythmRunner ? "Rhythm Runner leaderboard" : launches ? "Launch countdowns" : "Submissions";
-      $("refresh").classList.toggle("hidden", launches || rhythmRunner);
-      $("refresh-label").classList.toggle("hidden", launches || rhythmRunner);
+      $("nav-xp").toggleAttribute("aria-current", xp);
+      $("workspace-name").textContent = xp ? "Carzzy XP" : rhythmRunner ? "Rhythm Runner leaderboard" : launches ? "Launch countdowns" : "Submissions";
+      $("refresh").classList.toggle("hidden", !submissionsView);
+      $("refresh-label").classList.toggle("hidden", !submissionsView);
       if (rhythmRunner && gameAuthorized) loadRhythmRunnerScores();
+      if (xp && gameAuthorized) loadXpPlayers();
     }
 
     let gameAuthorized = false;
@@ -1110,11 +1202,16 @@
       notice.textContent = message;
       notice.classList.toggle("error", isError);
       notice.classList.toggle("hidden", !message);
+      const xpNotice = $("xp-notice");
+      xpNotice.textContent = message;
+      xpNotice.classList.toggle("error", isError);
+      xpNotice.classList.toggle("hidden", !message);
     }
 
     async function checkGameAdminAccess(user) {
       gameAuthorized = false;
       $("rhythm-runner-panel").classList.add("hidden");
+      $("xp-panel").classList.add("hidden");
       if (!user || !gameDb) {
         const message = "Sign out and sign back in with your admin account to enable score editing.";
         showRhythmRunnerNotice(message);
@@ -1135,8 +1232,11 @@
         gameAuthorized = true;
         $("rhythm-runner-panel").classList.remove("hidden");
         $("rhythm-runner-admin-account").textContent = user.email || `Admin UID: ${user.uid}`;
+        $("xp-panel").classList.remove("hidden");
+        $("xp-admin-account").textContent = user.email || `Admin UID: ${user.uid}`;
         showRhythmRunnerNotice("");
         if (activeWorkspace === "rhythm-runner") await loadRhythmRunnerScores();
+        if (activeWorkspace === "xp") await loadXpPlayers();
       } catch (error) {
         console.error("Unable to verify game project admin access.", error);
         const message = error.code === "permission-denied"
@@ -1318,6 +1418,194 @@
       } finally {
         saveButton.disabled = false;
         saveButton.textContent = "Save entry";
+      }
+    }
+
+    function xpTierName(xp) {
+      let tier = XP_TIERS[0];
+      for (const candidate of XP_TIERS) if (xp >= candidate.min) tier = candidate;
+      return tier.name;
+    }
+
+    // Matches currentStreak() in worker/xp.js: a streak is broken once a
+    // whole day passes without play.
+    function xpCurrentStreak(data) {
+      if (!data.lastDay) return 0;
+      const tz = typeof data.tz === "number" ? data.tz : 0;
+      const today = new Date(Date.now() - tz * 60000).toISOString().slice(0, 10);
+      const gap = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${data.lastDay}T00:00:00Z`)) / 86400000);
+      return gap <= 1 ? data.streak || 0 : 0;
+    }
+
+    async function loadXpPlayers() {
+      if (!gameAuthorized || !gameDb) return false;
+      const button = $("refresh-xp");
+      button.disabled = true;
+      $("xp-count").textContent = "Loading players…";
+      $("xp-rows").replaceChildren();
+      $("xp-empty").classList.add("hidden");
+      $("xp-message").textContent = "";
+      try {
+        const [xpSnapshot, usernameSnapshot] = await Promise.all([
+          getDocs(collection(gameDb, "xpPlayers")),
+          getDocs(collection(gameDb, "usernames")).catch((error) => {
+            console.warn("Could not load usernames for the XP list.", error);
+            return null;
+          })
+        ]);
+        // usernames: current docs are keyed by uid, legacy ones by lowercase
+        // username; both carry a uid field. Prefer the uid-keyed doc.
+        const names = new Map();
+        for (const nameDoc of usernameSnapshot?.docs || []) {
+          const data = nameDoc.data();
+          if (typeof data.uid !== "string" || typeof data.username !== "string") continue;
+          if (nameDoc.id === data.uid || !names.has(data.uid)) {
+            names.set(data.uid, { username: data.username, guest: data.guest === true });
+          }
+        }
+        const players = new Map();
+        for (const playerDoc of xpSnapshot.docs) {
+          players.set(playerDoc.id, {
+            id: playerDoc.id,
+            exists: true,
+            data: playerDoc.data(),
+            username: names.get(playerDoc.id)?.username || ""
+          });
+        }
+        for (const [uid, info] of names) {
+          if (players.has(uid) || info.guest) continue;
+          players.set(uid, { id: uid, exists: false, data: { xp: 0 }, username: info.username });
+        }
+        xpPlayers = [...players.values()].sort((a, b) =>
+          (Number(b.data.xp) || 0) - (Number(a.data.xp) || 0)
+          || (a.username || a.id).localeCompare(b.username || b.id)
+        );
+        renderXpPlayers();
+        return true;
+      } catch (error) {
+        console.error("Unable to load Carzzy XP players.", error);
+        $("xp-count").textContent = "Players could not be loaded.";
+        $("xp-message").textContent = error.code === "permission-denied"
+          ? "Firestore denied access. Confirm the admin account is allowlisted and the main site's firestore.rules (with admin access to xpPlayers) are deployed."
+          : "Could not load players. Check the connection and try again.";
+        $("xp-message").classList.add("error");
+        return false;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function renderXpPlayers() {
+      const term = $("xp-search").value.trim().toLowerCase();
+      const showAll = $("xp-show-all").checked;
+      const records = xpPlayers.filter((player) =>
+        (showAll || player.exists || term)
+        && `${player.username} ${player.id}`.toLowerCase().includes(term)
+      );
+      const rows = $("xp-rows");
+      rows.replaceChildren();
+      $("xp-empty").classList.toggle("hidden", records.length > 0);
+      $("xp-count").textContent = `${records.length} player${records.length === 1 ? "" : "s"}`;
+      for (const player of records) {
+        const xp = Number(player.data.xp) || 0;
+        const row = document.createElement("tr");
+        const playerCell = document.createElement("td");
+        playerCell.className = "name-cell";
+        const playerName = document.createElement("div");
+        playerName.className = "submitter-name";
+        playerName.textContent = player.username || "Unknown player";
+        const playerId = document.createElement("div");
+        playerId.className = "score-uid";
+        playerId.textContent = player.id;
+        playerCell.append(playerName, playerId);
+
+        const xpCell = document.createElement("td");
+        xpCell.textContent = player.exists ? xp.toLocaleString() : "No XP yet";
+        const tierCell = document.createElement("td");
+        tierCell.textContent = xpTierName(xp);
+        const streakCell = document.createElement("td");
+        const streak = xpCurrentStreak(player.data);
+        streakCell.textContent = streak ? `${streak} day${streak === 1 ? "" : "s"}` : "—";
+
+        const actionCell = document.createElement("td");
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "row-button";
+        editButton.dataset.editXpPlayer = player.id;
+        editButton.textContent = "Edit XP";
+        actionCell.append(editButton);
+        row.append(playerCell, xpCell, tierCell, streakCell, actionCell);
+        rows.append(row);
+      }
+    }
+
+    function updateXpEditTier() {
+      const value = Number($("xp-edit-value").value);
+      $("xp-edit-tier").textContent = Number.isSafeInteger(value) && value >= 0
+        ? `Tier: ${xpTierName(value)}`
+        : "";
+    }
+
+    function openXpEditor(player) {
+      editingXpPlayer = player;
+      $("xp-edit-player").textContent = `${player.username || "Unknown player"} · ${player.id}`;
+      $("xp-edit-value").value = String(Number(player.data.xp) || 0);
+      $("xp-edit-adjust").value = "";
+      $("xp-edit-error").textContent = "";
+      $("xp-edit-error").classList.add("hidden");
+      updateXpEditTier();
+      $("xp-edit-backdrop").classList.remove("hidden");
+      $("xp-edit-value").focus();
+      $("xp-edit-value").select();
+    }
+
+    function closeXpEditor() {
+      $("xp-edit-backdrop").classList.add("hidden");
+      editingXpPlayer = null;
+    }
+
+    function applyXpAdjustment() {
+      const adjust = Number($("xp-edit-adjust").value);
+      if (!$("xp-edit-adjust").value || !Number.isSafeInteger(adjust)) return;
+      const current = Number($("xp-edit-value").value) || 0;
+      $("xp-edit-value").value = String(Math.max(0, Math.min(XP_MAX, current + adjust)));
+      $("xp-edit-adjust").value = "";
+      updateXpEditTier();
+    }
+
+    async function saveXpPlayer(event) {
+      event.preventDefault();
+      if (!gameAuthorized || !editingXpPlayer) return;
+      if ($("xp-edit-adjust").value) applyXpAdjustment();
+      const xp = Number($("xp-edit-value").value);
+      if (!Number.isSafeInteger(xp) || xp < 0 || xp > XP_MAX) {
+        $("xp-edit-error").textContent = `Enter a whole number between 0 and ${XP_MAX.toLocaleString()}.`;
+        $("xp-edit-error").classList.remove("hidden");
+        return;
+      }
+      const player = editingXpPlayer;
+      const saveButton = $("save-xp-edit");
+      saveButton.disabled = true;
+      saveButton.textContent = "Saving…";
+      try {
+        const ref = doc(gameDb, "xpPlayers", player.id);
+        // Only the xp field changes; the Worker keeps streaks, bests and the rest.
+        if (player.exists) await updateDoc(ref, { xp });
+        else await setDoc(ref, { xp });
+        closeXpEditor();
+        if (await loadXpPlayers()) {
+          $("xp-message").classList.remove("error");
+          $("xp-message").textContent = `Set ${player.username || player.id} to ${xp.toLocaleString()} XP.`;
+        }
+      } catch (error) {
+        console.error("Unable to update Carzzy XP.", error);
+        $("xp-edit-error").textContent = error.code === "permission-denied"
+          ? "Firestore denied this edit. Confirm the admin account is allowlisted and the main site's firestore.rules are deployed."
+          : "Could not save this XP. Check the connection and try again.";
+        $("xp-edit-error").classList.remove("hidden");
+      } finally {
+        saveButton.disabled = false;
+        saveButton.textContent = "Save XP";
       }
     }
 
@@ -1949,6 +2237,27 @@
     $("nav-submissions").addEventListener("click", () => showWorkspace("submissions"));
     $("nav-launches").addEventListener("click", () => showWorkspace("launches"));
     $("nav-rhythm-runner").addEventListener("click", () => showWorkspace("rhythm-runner"));
+    $("nav-xp").addEventListener("click", () => showWorkspace("xp"));
+    $("refresh-xp").addEventListener("click", loadXpPlayers);
+    $("xp-search").addEventListener("input", renderXpPlayers);
+    $("xp-show-all").addEventListener("change", renderXpPlayers);
+    $("xp-rows").addEventListener("click", (event) => {
+      const editButton = event.target.closest("[data-edit-xp-player]");
+      if (!editButton) return;
+      const player = xpPlayers.find((item) => item.id === editButton.dataset.editXpPlayer);
+      if (player) openXpEditor(player);
+    });
+    $("xp-edit-form").addEventListener("submit", saveXpPlayer);
+    $("xp-edit-value").addEventListener("input", updateXpEditTier);
+    $("xp-apply-adjust").addEventListener("click", applyXpAdjustment);
+    $("xp-edit-adjust").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") { event.preventDefault(); applyXpAdjustment(); }
+    });
+    $("close-xp-edit").addEventListener("click", closeXpEditor);
+    $("cancel-xp-edit").addEventListener("click", closeXpEditor);
+    $("xp-edit-backdrop").addEventListener("click", (event) => {
+      if (event.target === $("xp-edit-backdrop")) closeXpEditor();
+    });
     $("refresh").addEventListener("click", loadSubmissions);
     $("refresh-launches").addEventListener("click", loadLaunchCountdowns);
     $("refresh-label").addEventListener("click", loadSubmissions);
@@ -2073,6 +2382,7 @@
       if (event.key === "Escape") $("detail-backdrop").classList.add("hidden");
       if (event.key === "Escape") $("add-tab-backdrop").classList.add("hidden");
       if (event.key === "Escape") closeLaunchEditor();
+      if (event.key === "Escape") closeXpEditor();
     });
     $("create-launch").addEventListener("click", () => openLaunchEditor());
     $("close-launch-editor").addEventListener("click", closeLaunchEditor);
