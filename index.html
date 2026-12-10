@@ -610,7 +610,7 @@
             </div>
             <div class="table-scroll">
               <table class="score-table">
-                <thead><tr><th>Player</th><th>Best score</th><th>Last updated</th><th></th></tr></thead>
+                <thead><tr><th>Player</th><th>Best score</th><th>Leaderboard rank</th><th></th></tr></thead>
                 <tbody id="rhythm-runner-rows"></tbody>
               </table>
             </div>
@@ -675,10 +675,8 @@
       <form id="rhythm-runner-edit-form" class="modal-body">
         <div class="field">
           <label for="rhythm-runner-edit-username">Username</label>
-          <div style="display:flex;gap:8px">
-            <input id="rhythm-runner-edit-username" type="text" minlength="2" maxlength="20" pattern="[A-Za-z0-9_]{2,20}" required>
-            <button id="generate-rhythm-runner-name" class="text-button" type="button">Generate random name</button>
-          </div>
+          <input id="rhythm-runner-edit-username" type="text" readonly>
+          <p class="form-hint">Players change their own username on their account page.</p>
         </div>
         <div class="field">
           <label for="rhythm-runner-edit-score">Best score</label>
@@ -894,6 +892,7 @@
     ];
     const CUSTOM_TABS_STORAGE_KEY = "carzzyapps-admin-custom-tabs";
     const LAUNCH_COLLECTION = "launchCountdowns";
+    const MAIN_SITE_API = "https://www.carzzyapps.com";
     const PUBLIC_LAUNCH_URL = "https://www.carzzyapps.com/launch-countdowns/";
     const LAUNCH_ACCENTS = {
       teal: "#00d1b2",
@@ -1290,15 +1289,10 @@
       }
     }
 
-    function randomRhythmRunnerName() {
-      const values = crypto.getRandomValues(new Uint32Array(3));
-      const adjective = rhythmRunnerNameAdjectives[values[0] % rhythmRunnerNameAdjectives.length];
-      const animal = rhythmRunnerNameAnimals[values[1] % rhythmRunnerNameAnimals.length];
-      return `${adjective}${animal}${String(values[2] % 100000).padStart(5, "0")}`;
-    }
-
+    // Scores are carzzyPlayers/{uid}.RRBest; the public page reads the top 100
+    // copied into leaderboards/rhythmRunner by the main site's Worker.
     async function loadRhythmRunnerScores() {
-      if (!gameAuthorized || !gameDb) return;
+      if (!gameAuthorized || !gameDb) return false;
       const button = $("refresh-rhythm-runner");
       button.disabled = true;
       $("rhythm-runner-count").textContent = "Loading leaderboard…";
@@ -1306,26 +1300,60 @@
       $("rhythm-runner-empty").classList.add("hidden");
       $("rhythm-runner-message").textContent = "";
       try {
-        const snapshot = await getDocs(query(
-          collection(gameDb, "rhythmRunnerScores"),
-          orderBy("score", "desc")
-        ));
-        rhythmRunnerScores = snapshot.docs.map((scoreDoc) => ({
-          id: scoreDoc.id,
-          data: scoreDoc.data()
-        }));
+        const [scoreSnapshot, boardSnapshot, nameSnapshot] = await Promise.all([
+          getDocs(collection(gameDb, "carzzyPlayers")),
+          getDoc(doc(gameDb, "leaderboards", "rhythmRunner")).catch(() => null),
+          getDocs(collection(gameDb, "usernames")).catch(() => null)
+        ]);
+        const board = boardSnapshot?.exists() && Array.isArray(boardSnapshot.data().entries)
+          ? boardSnapshot.data().entries : [];
+        const ranks = new Map(board.map((entry, index) => [entry?.uid, { rank: index + 1, name: entry?.name }]));
+        const names = new Map();
+        for (const nameDoc of nameSnapshot?.docs || []) {
+          const data = nameDoc.data();
+          if (typeof data.uid !== "string" || typeof data.username !== "string") continue;
+          if (nameDoc.id === data.uid || !names.has(data.uid)) names.set(data.uid, data.username);
+        }
+        rhythmRunnerScores = scoreSnapshot.docs
+          .map((scoreDoc) => ({
+            id: scoreDoc.id,
+            data: {
+              score: Number(scoreDoc.data().RRBest) || 0,
+              username: names.get(scoreDoc.id) || ranks.get(scoreDoc.id)?.name || "",
+              rank: ranks.get(scoreDoc.id)?.rank || null
+            }
+          }))
+          .filter((record) => record.data.score > 0)
+          .sort((a, b) => b.data.score - a.data.score);
         renderRhythmRunnerScores();
         return true;
       } catch (error) {
         console.error("Unable to load Rhythm Runner scores.", error);
         $("rhythm-runner-count").textContent = "Leaderboard could not be loaded.";
         $("rhythm-runner-message").textContent = error.code === "permission-denied"
-          ? "Firestore denied access. Confirm the admin account is allowlisted and the root firestore.rules are deployed."
+          ? "Firestore denied access. Confirm the admin account is allowlisted and the main site's firestore.rules are deployed."
           : "Could not load scores. Check the connection and try again.";
         $("rhythm-runner-message").classList.add("error");
         return false;
       } finally {
         button.disabled = false;
+      }
+    }
+
+    // Edits go through the main site's Worker so the public leaderboard
+    // document is updated too. score: a whole number, or null to delete.
+    async function adminSetRhythmRunnerScore(uid, score) {
+      const idToken = await gameAuth.currentUser.getIdToken();
+      const response = await fetch(`${MAIN_SITE_API}/api/admin/rhythm-runner`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken, uid, score })
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        const error = new Error(body.error || `HTTP ${response.status}`);
+        error.code = response.status === 403 ? "permission-denied" : "request-failed";
+        throw error;
       }
     }
 
@@ -1357,9 +1385,9 @@
           : "—";
         row.append(scoreCell);
 
-        const updatedCell = document.createElement("td");
-        updatedCell.textContent = formatDateTime(submissionDate({ updatedAt: record.data.updatedAt }));
-        row.append(updatedCell);
+        const rankCell = document.createElement("td");
+        rankCell.textContent = record.data.rank ? `#${record.data.rank}` : "Not shown";
+        row.append(rankCell);
 
         const actionCell = document.createElement("td");
         const editButton = document.createElement("button");
@@ -1386,7 +1414,7 @@
       $("rhythm-runner-edit-error").textContent = "";
       $("rhythm-runner-edit-error").classList.add("hidden");
       $("rhythm-runner-edit-backdrop").classList.remove("hidden");
-      $("rhythm-runner-edit-username").focus();
+      $("rhythm-runner-edit-score").focus();
     }
 
     function closeRhythmRunnerScoreEditor() {
@@ -1397,13 +1425,8 @@
     async function saveRhythmRunnerScore(event) {
       event.preventDefault();
       if (!gameAuthorized || !editingRhythmRunnerScore) return;
-      const username = $("rhythm-runner-edit-username").value.trim();
+      const username = editingRhythmRunnerScore.data.username || editingRhythmRunnerScore.id;
       const score = Number($("rhythm-runner-edit-score").value);
-      if (!/^[A-Za-z0-9_]{2,20}$/.test(username)) {
-        $("rhythm-runner-edit-error").textContent = "Use 2–20 letters, numbers, or underscores for the username.";
-        $("rhythm-runner-edit-error").classList.remove("hidden");
-        return;
-      }
       if (!Number.isSafeInteger(score) || score < 0 || score > 2147483647) {
         $("rhythm-runner-edit-error").textContent = "Enter a whole number between 0 and 2,147,483,647.";
         $("rhythm-runner-edit-error").classList.remove("hidden");
@@ -1414,11 +1437,7 @@
       saveButton.disabled = true;
       saveButton.textContent = "Saving…";
       try {
-        await updateDoc(doc(gameDb, "rhythmRunnerScores", editingRhythmRunnerScore.id), {
-          username,
-          score,
-          updatedAt: serverTimestamp()
-        });
+        await adminSetRhythmRunnerScore(editingRhythmRunnerScore.id, score);
         closeRhythmRunnerScoreEditor();
         if (await loadRhythmRunnerScores()) {
           $("rhythm-runner-message").classList.remove("error");
@@ -1427,7 +1446,7 @@
       } catch (error) {
         console.error("Unable to update the Rhythm Runner leaderboard entry.", error);
         $("rhythm-runner-edit-error").textContent = error.code === "permission-denied"
-          ? "Firestore denied this edit. Confirm the admin account and root Firestore rules."
+          ? "The server refused this edit. Confirm this account is in adminUsers in the carzzy-apps project."
           : "Could not save this entry. Check the connection and try again.";
         $("rhythm-runner-edit-error").classList.remove("hidden");
       } finally {
@@ -1631,7 +1650,7 @@
         message: "This Rhythm Runner leaderboard entry will be deleted."
       })) return;
       try {
-        await deleteDoc(doc(gameDb, "rhythmRunnerScores", playerId));
+        await adminSetRhythmRunnerScore(playerId, null);
         if (await loadRhythmRunnerScores()) {
           $("rhythm-runner-message").classList.remove("error");
           $("rhythm-runner-message").textContent = "Leaderboard entry deleted.";
@@ -1639,7 +1658,7 @@
       } catch (error) {
         console.error("Unable to delete the Rhythm Runner leaderboard entry.", error);
         $("rhythm-runner-message").textContent = error.code === "permission-denied"
-          ? "Firestore denied this deletion. Confirm the admin account and root Firestore rules."
+          ? "The server refused this deletion. Confirm this account is in adminUsers in the carzzy-apps project."
           : "Could not delete this entry. Check the connection and try again.";
         $("rhythm-runner-message").classList.add("error");
       }
@@ -2289,10 +2308,6 @@
       if (deleteButton) deleteRhythmRunnerScore(deleteButton.dataset.deleteRhythmRunnerScore);
     });
     $("rhythm-runner-edit-form").addEventListener("submit", saveRhythmRunnerScore);
-    $("generate-rhythm-runner-name").addEventListener("click", () => {
-      $("rhythm-runner-edit-username").value = randomRhythmRunnerName();
-      $("rhythm-runner-edit-username").focus();
-    });
     $("close-rhythm-runner-edit").addEventListener("click", closeRhythmRunnerScoreEditor);
     $("cancel-rhythm-runner-edit").addEventListener("click", closeRhythmRunnerScoreEditor);
     $("rhythm-runner-edit-backdrop").addEventListener("click", (event) => {
