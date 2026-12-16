@@ -239,6 +239,13 @@
     .score-input:focus { border-color: rgba(0,209,178,.6); }
     .score-message { min-height: 18px; margin: 12px 0 0; color: var(--muted); font-size: 11px; }
     .score-message.error { color: #ffaaa7; }
+    .user-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .user-photo { width: 32px; height: 32px; flex: 0 0 32px; border-radius: 50%; object-fit: cover; background: #1b2825; display: grid; place-items: center; color: #78dccc; font-size: 11px; font-weight: 700; text-transform: uppercase; overflow: hidden; }
+    .user-tag { display: inline-block; margin: 0 4px 2px 0; padding: 2px 6px; border-radius: 5px; color: #b7c8c0; background: #1b2420; font-size: 9px; }
+    .user-mismatch { color: #f3d69c; font-size: 10px; }
+    .user-photo-editor { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+    .user-photo-editor .user-photo { width: 72px; height: 72px; flex-basis: 72px; font-size: 22px; }
+    .user-photo-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
     .xp-toggle { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; cursor: pointer; }
     .score-edit-form { display: flex; align-items: center; gap: 8px; }
     .score-edit-form .text-button { padding: 8px 10px; }
@@ -451,6 +458,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7Z"/></svg>
           Carzzy XP
         </button>
+        <button id="nav-users" class="nav-item" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          Users
+        </button>
       </div>
       <div class="sidebar-bottom">
         <div class="secure-note">
@@ -661,6 +672,45 @@
           <p id="xp-message" class="score-message" role="status" aria-live="polite"></p>
         </section>
       </section>
+      <section id="users-workspace" class="content workspace-view hidden" aria-labelledby="users-title">
+        <div id="users-notice" class="notice" role="status">Checking admin access to the game project…</div>
+        <section class="page-heading">
+          <div>
+            <div class="eyebrow">Game admin</div>
+            <h1 id="users-title">Users</h1>
+            <p class="subtitle">Change a player's username and profile picture in Firebase Auth and Firestore.</p>
+          </div>
+        </section>
+        <section id="users-panel" class="hidden">
+          <div class="score-toolbar">
+            <div><h2>Accounts</h2><p id="users-admin-account"></p></div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <label class="xp-toggle"><input id="users-show-guests" type="checkbox"> Include guests</label>
+              <button id="refresh-users" class="text-button" type="button">Refresh</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-heading">
+              <div><h2 class="panel-title">Players</h2><p class="panel-description">Every Firebase Auth account in carzzy-apps, newest first.</p></div>
+              <label class="search-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
+                <input id="users-search" class="search-input" type="search" placeholder="Search username, email or user ID" aria-label="Search users">
+              </label>
+            </div>
+            <div class="table-scroll">
+              <table class="score-table">
+                <thead><tr><th>Player</th><th>Email</th><th>Sign-in</th><th>Joined</th><th></th></tr></thead>
+                <tbody id="users-rows"></tbody>
+              </table>
+            </div>
+            <div id="users-empty" class="empty-state hidden">
+              <div><div class="empty-title">No users found</div><p class="empty-copy">Try another search.</p></div>
+            </div>
+            <div class="table-footer"><span id="users-count">Connect to load users.</span><span>Edited with the Admin API in the carzzy-apps project</span></div>
+          </div>
+          <p id="users-message" class="score-message" role="status" aria-live="polite"></p>
+        </section>
+      </section>
     </main>
   </div>
 
@@ -716,6 +766,42 @@
         <div style="display:flex;justify-content:flex-end;gap:9px;margin-top:18px">
           <button id="cancel-xp-edit" class="text-button" type="button">Cancel</button>
           <button id="save-xp-edit" class="launch-primary" type="submit">Save XP</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div id="user-edit-backdrop" class="modal-backdrop hidden" role="presentation">
+    <section class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="user-edit-title">
+      <div class="modal-head">
+        <div><h2 id="user-edit-title">Edit user</h2><p id="user-edit-player"></p></div>
+        <button id="close-user-edit" class="icon-button" type="button" aria-label="Close user editor">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="user-edit-form" class="modal-body">
+        <div class="field">
+          <label for="user-edit-username">Username</label>
+          <input id="user-edit-username" type="text" maxlength="20" autocomplete="off" spellcheck="false">
+          <p class="form-hint">Up to 20 characters, no slash. Saved as the Auth display name and in <code>usernames/{uid}</code>; must not be taken by another account.</p>
+        </div>
+        <div class="field">
+          <label for="user-edit-photo-url">Profile picture</label>
+          <div class="user-photo-editor">
+            <div id="user-edit-preview" class="user-photo"></div>
+            <div class="user-photo-buttons">
+              <button id="user-edit-upload" class="text-button" type="button">Upload picture…</button>
+              <button id="user-edit-remove-photo" class="danger-button" type="button">Remove picture</button>
+              <input id="user-edit-file" type="file" accept="image/*" hidden>
+            </div>
+          </div>
+          <input id="user-edit-photo-url" type="url" placeholder="https://… (empty = no picture)" autocomplete="off" spellcheck="false">
+          <p class="form-hint">Uploads are cropped to a square and stored on Cloudinary as this player's picture. Saved as the Auth photo URL and in <code>usernames/{uid}</code> (photoURL and uploadedPhotoURL); the picture it replaces is deleted if the player uploaded it.</p>
+        </div>
+        <p id="user-edit-error" class="login-error hidden" role="alert"></p>
+        <div style="display:flex;justify-content:flex-end;gap:9px;margin-top:18px">
+          <button id="cancel-user-edit" class="text-button" type="button">Cancel</button>
+          <button id="save-user-edit" class="launch-primary" type="submit">Save user</button>
         </div>
       </form>
     </section>
@@ -1172,25 +1258,30 @@
       const launches = section === "launches";
       const rhythmRunner = section === "rhythm-runner";
       const xp = section === "xp";
-      const submissionsView = !launches && !rhythmRunner && !xp;
-      activeWorkspace = xp ? "xp" : rhythmRunner ? "rhythm-runner" : launches ? "launches" : "submissions";
+      const users = section === "users";
+      const submissionsView = !launches && !rhythmRunner && !xp && !users;
+      activeWorkspace = users ? "users" : xp ? "xp" : rhythmRunner ? "rhythm-runner" : launches ? "launches" : "submissions";
       $("submissions-workspace").classList.toggle("hidden", !submissionsView);
       $("launches-workspace").classList.toggle("hidden", !launches);
       $("rhythm-runner-workspace").classList.toggle("hidden", !rhythmRunner);
       $("xp-workspace").classList.toggle("hidden", !xp);
+      $("users-workspace").classList.toggle("hidden", !users);
       $("nav-submissions").classList.toggle("active", submissionsView);
       $("nav-launches").classList.toggle("active", launches);
       $("nav-rhythm-runner").classList.toggle("active", rhythmRunner);
       $("nav-xp").classList.toggle("active", xp);
+      $("nav-users").classList.toggle("active", users);
       $("nav-submissions").toggleAttribute("aria-current", submissionsView);
       $("nav-launches").toggleAttribute("aria-current", launches);
       $("nav-rhythm-runner").toggleAttribute("aria-current", rhythmRunner);
       $("nav-xp").toggleAttribute("aria-current", xp);
-      $("workspace-name").textContent = xp ? "Carzzy XP" : rhythmRunner ? "Rhythm Runner leaderboard" : launches ? "Launch countdowns" : "Submissions";
+      $("nav-users").toggleAttribute("aria-current", users);
+      $("workspace-name").textContent = users ? "Users" : xp ? "Carzzy XP" : rhythmRunner ? "Rhythm Runner leaderboard" : launches ? "Launch countdowns" : "Submissions";
       $("refresh").classList.toggle("hidden", !submissionsView);
       $("refresh-label").classList.toggle("hidden", !submissionsView);
       if (rhythmRunner && gameAuthorized) loadRhythmRunnerScores();
       if (xp && gameAuthorized) loadXpPlayers();
+      if (users && gameAuthorized) loadUsers();
     }
 
     let gameAuthorized = false;
@@ -1204,12 +1295,17 @@
       xpNotice.textContent = message;
       xpNotice.classList.toggle("error", isError);
       xpNotice.classList.toggle("hidden", !message);
+      const usersNotice = $("users-notice");
+      usersNotice.textContent = message;
+      usersNotice.classList.toggle("error", isError);
+      usersNotice.classList.toggle("hidden", !message);
     }
 
     async function checkGameAdminAccess(user) {
       gameAuthorized = false;
       $("rhythm-runner-panel").classList.add("hidden");
       $("xp-panel").classList.add("hidden");
+      $("users-panel").classList.add("hidden");
       if (!user || !gameDb) {
         const message = "Sign out and sign back in with your admin account to enable score editing.";
         showRhythmRunnerNotice(message);
@@ -1232,9 +1328,12 @@
         $("rhythm-runner-admin-account").textContent = user.email || `Admin UID: ${user.uid}`;
         $("xp-panel").classList.remove("hidden");
         $("xp-admin-account").textContent = user.email || `Admin UID: ${user.uid}`;
+        $("users-panel").classList.remove("hidden");
+        $("users-admin-account").textContent = user.email || `Admin UID: ${user.uid}`;
         showRhythmRunnerNotice("");
         if (activeWorkspace === "rhythm-runner") await loadRhythmRunnerScores();
         if (activeWorkspace === "xp") await loadXpPlayers();
+        if (activeWorkspace === "users") await loadUsers();
       } catch (error) {
         console.error("Unable to verify game project admin access.", error);
         const message = error.code === "permission-denied"
@@ -1254,6 +1353,7 @@
         gameAuthorized = false;
         $("rhythm-runner-panel").classList.add("hidden");
         $("xp-panel").classList.add("hidden");
+        $("users-panel").classList.add("hidden");
         showRhythmRunnerNotice("Sign out and sign back in with your admin account to enable game editing.");
         return;
       }
@@ -1640,6 +1740,255 @@
       } finally {
         saveButton.disabled = false;
         saveButton.textContent = "Save XP";
+      }
+    }
+
+    // ---------- Users (worker: admin-users.js) ----------
+    // The Worker edits Firebase Auth and Firestore with the carzzy-apps
+    // service account (the Admin API), after checking adminUsers/{uid}.
+    let adminUsers = [];
+    let editingUser = null;
+    let editingUserStart = { username: "", photoURL: "" };
+
+    async function adminUsersRequest(path, body) {
+      const idToken = await gameAuth.currentUser.getIdToken();
+      const isForm = body instanceof FormData;
+      const response = await fetch(`/api/admin/users/${path}`, {
+        method: "POST",
+        headers: isForm
+          ? { Authorization: `Bearer ${idToken}` }
+          : { Authorization: `Bearer ${idToken}`, "Content-Type": "application/json" },
+        body: isForm ? body : JSON.stringify(body || {})
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || `The admin Worker returned ${response.status}.`);
+      return data;
+    }
+
+    async function loadUsers() {
+      if (!gameAuthorized || !gameAuth?.currentUser) return false;
+      const button = $("refresh-users");
+      button.disabled = true;
+      $("users-count").textContent = "Loading users…";
+      $("users-rows").replaceChildren();
+      $("users-empty").classList.add("hidden");
+      $("users-message").textContent = "";
+      $("users-message").classList.remove("error");
+      try {
+        const { users } = await adminUsersRequest("list");
+        adminUsers = users.sort((a, b) => b.createdAt - a.createdAt);
+        renderUsers();
+        return true;
+      } catch (error) {
+        console.error("Unable to load users.", error);
+        $("users-count").textContent = "Users could not be loaded.";
+        $("users-message").textContent = error.message;
+        $("users-message").classList.add("error");
+        return false;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function userName(user) {
+      return user.profile?.username || user.displayName || "";
+    }
+
+    function userPhotoElement(url, name, element = document.createElement("div")) {
+      element.className = "user-photo";
+      element.replaceChildren();
+      if (url) {
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = "";
+        img.referrerPolicy = "no-referrer";
+        img.style.cssText = "width:100%;height:100%;object-fit:cover";
+        img.addEventListener("error", () => { img.remove(); element.textContent = (name || "?").slice(0, 1); });
+        element.append(img);
+      } else {
+        element.textContent = (name || "?").slice(0, 1);
+      }
+      return element;
+    }
+
+    function providerLabel(id) {
+      return { password: "Email", "google.com": "Google", "apple.com": "Apple", "github.com": "GitHub", phone: "Phone" }[id] || id;
+    }
+
+    function renderUsers() {
+      const term = $("users-search").value.trim().toLowerCase();
+      const showGuests = $("users-show-guests").checked;
+      const records = adminUsers.filter((user) =>
+        (showGuests || !user.anonymous || term)
+        && `${userName(user)} ${user.displayName} ${user.email} ${user.uid}`.toLowerCase().includes(term)
+      );
+      const rows = $("users-rows");
+      rows.replaceChildren();
+      $("users-empty").classList.toggle("hidden", records.length > 0);
+      $("users-count").textContent = `${records.length} user${records.length === 1 ? "" : "s"}`;
+      for (const user of records) {
+        const name = userName(user);
+        const row = document.createElement("tr");
+
+        const playerCell = document.createElement("td");
+        playerCell.className = "name-cell";
+        const wrap = document.createElement("div");
+        wrap.className = "user-cell";
+        const text = document.createElement("div");
+        text.style.minWidth = "0";
+        const nameLine = document.createElement("div");
+        nameLine.className = "submitter-name";
+        nameLine.textContent = name || (user.anonymous ? "Guest" : "No username");
+        const idLine = document.createElement("div");
+        idLine.className = "score-uid";
+        idLine.textContent = user.uid;
+        text.append(nameLine, idLine);
+        // Auth and Firestore disagree: worth knowing before editing.
+        if (user.profile && user.displayName && user.profile.username && user.displayName !== user.profile.username) {
+          const warn = document.createElement("div");
+          warn.className = "user-mismatch";
+          warn.textContent = `Auth name: ${user.displayName}`;
+          text.append(warn);
+        }
+        wrap.append(userPhotoElement(user.photoURL || user.profile?.photoURL, name), text);
+        playerCell.append(wrap);
+
+        const emailCell = document.createElement("td");
+        emailCell.textContent = user.email || "—";
+        const providerCell = document.createElement("td");
+        const providers = user.anonymous ? ["Guest"] : user.providers.map(providerLabel);
+        if (user.disabled) providers.push("Disabled");
+        for (const label of providers) {
+          const tag = document.createElement("span");
+          tag.className = "user-tag";
+          tag.textContent = label;
+          providerCell.append(tag);
+        }
+        const joinedCell = document.createElement("td");
+        joinedCell.textContent = user.createdAt ? new Date(user.createdAt).toLocaleDateString() : "—";
+
+        const actionCell = document.createElement("td");
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "row-button";
+        editButton.dataset.editUser = user.uid;
+        editButton.textContent = "Edit";
+        actionCell.append(editButton);
+        row.append(playerCell, emailCell, providerCell, joinedCell, actionCell);
+        rows.append(row);
+      }
+    }
+
+    function updateUserPreview() {
+      userPhotoElement($("user-edit-photo-url").value.trim(), $("user-edit-username").value.trim(), $("user-edit-preview"));
+      $("user-edit-remove-photo").disabled = !$("user-edit-photo-url").value.trim();
+    }
+
+    function showUserEditError(message) {
+      $("user-edit-error").textContent = message;
+      $("user-edit-error").classList.toggle("hidden", !message);
+    }
+
+    function openUserEditor(user) {
+      editingUser = user;
+      $("user-edit-player").textContent = `${user.email || (user.anonymous ? "Guest" : "No email")} · ${user.uid}`;
+      editingUserStart = { username: userName(user), photoURL: user.photoURL || user.profile?.photoURL || "" };
+      $("user-edit-username").value = editingUserStart.username;
+      $("user-edit-photo-url").value = editingUserStart.photoURL;
+      showUserEditError("");
+      updateUserPreview();
+      $("user-edit-backdrop").classList.remove("hidden");
+      $("user-edit-username").focus();
+    }
+
+    function closeUserEditor() {
+      $("user-edit-backdrop").classList.add("hidden");
+      $("user-edit-file").value = "";
+      editingUser = null;
+    }
+
+    // Centre square, at most 512px, as a JPEG (like the account page's crop).
+    async function squarePicture(file) {
+      const bitmap = await createImageBitmap(file);
+      const side = Math.min(bitmap.width, bitmap.height);
+      const size = Math.min(512, side);
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = size;
+      canvas.getContext("2d").drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size);
+      bitmap.close();
+      return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Could not read that picture.")), "image/jpeg", 0.9));
+    }
+
+    async function uploadUserPicture() {
+      const file = $("user-edit-file").files[0];
+      $("user-edit-file").value = "";
+      if (!file || !editingUser) return;
+      const button = $("user-edit-upload");
+      button.disabled = true;
+      button.textContent = "Uploading…";
+      showUserEditError("");
+      try {
+        const form = new FormData();
+        form.append("uid", editingUser.uid);
+        form.append("photo", await squarePicture(file), "profile.jpg");
+        const { url } = await adminUsersRequest("photo", form);
+        $("user-edit-photo-url").value = url;
+        updateUserPreview();
+      } catch (error) {
+        console.error("Unable to upload the picture.", error);
+        showUserEditError(error.message || "Could not upload that picture.");
+      } finally {
+        button.disabled = false;
+        button.textContent = "Upload picture…";
+      }
+    }
+
+    async function saveUser(event) {
+      event.preventDefault();
+      if (!gameAuthorized || !editingUser) return;
+      const user = editingUser;
+      const username = $("user-edit-username").value.trim();
+      const photoURL = $("user-edit-photo-url").value.trim();
+      const changes = { uid: user.uid };
+      // Only what was changed in the form is sent.
+      if (username !== editingUserStart.username) {
+        if (!username) return showUserEditError("Enter a username.");
+        if (username.length > 20) return showUserEditError("Usernames are at most 20 characters.");
+        if (username.includes("/")) return showUserEditError("Usernames can't contain a slash (/).");
+        changes.username = username;
+      }
+      if (photoURL !== editingUserStart.photoURL) {
+        if (photoURL && !/^https:\/\/[^\s"<>]+$/.test(photoURL)) return showUserEditError("The picture must be an https:// link.");
+        changes.photoURL = photoURL;
+      }
+      if (!("username" in changes) && !("photoURL" in changes)) { closeUserEditor(); return; }
+      if ("photoURL" in changes && !photoURL && !await confirmDelete({
+        title: "Remove profile picture?",
+        message: `${userName(user) || user.uid}'s profile picture will be removed from Firebase Auth, Firestore and the leaderboards, and deleted from Cloudinary if they uploaded it.`,
+        okLabel: "Remove"
+      })) return;
+
+      const saveButton = $("save-user-edit");
+      saveButton.disabled = true;
+      saveButton.textContent = "Saving…";
+      showUserEditError("");
+      try {
+        const result = await adminUsersRequest("update", changes);
+        closeUserEditor();
+        if (await loadUsers()) {
+          const parts = [`Saved ${changes.username || userName(user) || user.uid}.`];
+          if (result.leaderboardsUpdated?.length) parts.push(`Updated ${result.leaderboardsUpdated.length} leaderboard${result.leaderboardsUpdated.length === 1 ? "" : "s"}.`);
+          if (result.oldPicturesDeleted) parts.push(`Deleted ${result.oldPicturesDeleted} old picture${result.oldPicturesDeleted === 1 ? "" : "s"}.`);
+          if (result.note) parts.push(result.note);
+          $("users-message").classList.remove("error");
+          $("users-message").textContent = parts.join(" ");
+        }
+      } catch (error) {
+        console.error("Unable to update the user.", error);
+        showUserEditError(error.message || "Could not save this user.");
+      } finally {
+        saveButton.disabled = false;
+        saveButton.textContent = "Save user";
       }
     }
 
@@ -2272,6 +2621,30 @@
     $("nav-launches").addEventListener("click", () => showWorkspace("launches"));
     $("nav-rhythm-runner").addEventListener("click", () => showWorkspace("rhythm-runner"));
     $("nav-xp").addEventListener("click", () => showWorkspace("xp"));
+    $("nav-users").addEventListener("click", () => showWorkspace("users"));
+    $("refresh-users").addEventListener("click", loadUsers);
+    $("users-search").addEventListener("input", renderUsers);
+    $("users-show-guests").addEventListener("change", renderUsers);
+    $("users-rows").addEventListener("click", (event) => {
+      const editButton = event.target.closest("[data-edit-user]");
+      if (!editButton) return;
+      const user = adminUsers.find((item) => item.uid === editButton.dataset.editUser);
+      if (user) openUserEditor(user);
+    });
+    $("user-edit-form").addEventListener("submit", saveUser);
+    $("user-edit-photo-url").addEventListener("input", updateUserPreview);
+    $("user-edit-username").addEventListener("input", updateUserPreview);
+    $("user-edit-upload").addEventListener("click", () => $("user-edit-file").click());
+    $("user-edit-file").addEventListener("change", uploadUserPicture);
+    $("user-edit-remove-photo").addEventListener("click", () => {
+      $("user-edit-photo-url").value = "";
+      updateUserPreview();
+    });
+    $("close-user-edit").addEventListener("click", closeUserEditor);
+    $("cancel-user-edit").addEventListener("click", closeUserEditor);
+    $("user-edit-backdrop").addEventListener("click", (event) => {
+      if (event.target === $("user-edit-backdrop")) closeUserEditor();
+    });
     $("refresh-xp").addEventListener("click", loadXpPlayers);
     $("xp-search").addEventListener("input", renderXpPlayers);
     $("xp-show-all").addEventListener("change", renderXpPlayers);
@@ -2413,6 +2786,7 @@
       if (event.key === "Escape") $("add-tab-backdrop").classList.add("hidden");
       if (event.key === "Escape") closeLaunchEditor();
       if (event.key === "Escape") closeXpEditor();
+      if (event.key === "Escape" && $("confirm-backdrop").classList.contains("hidden")) closeUserEditor();
     });
     $("create-launch").addEventListener("click", () => openLaunchEditor());
     $("close-launch-editor").addEventListener("click", closeLaunchEditor);

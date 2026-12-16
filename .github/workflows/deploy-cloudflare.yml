@@ -2,9 +2,11 @@ name: Deploy to Cloudflare
 
 # Deploys this site to Cloudflare Workers on every push to main.
 # Needs secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (repository or
-# organization secrets). Optional repository secrets CLOUDINARY_API_KEY and
-# CLOUDINARY_API_SECRET are copied into the Worker (worker.js uses them to
-# delete contact-message images); the step is skipped until both exist.
+# organization secrets). Optional repository secrets are copied into the Worker
+# when set: CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET (worker.js uses them
+# to delete contact-message images, admin-users.js to upload and delete profile
+# pictures) and GAME_FIREBASE_SERVICE_ACCOUNT (the carzzy-apps service account
+# JSON key admin-users.js uses to edit users' usernames and pictures).
 
 on:
   push:
@@ -24,6 +26,7 @@ jobs:
     env:
       CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
       CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+      GAME_FIREBASE_SERVICE_ACCOUNT: ${{ secrets.GAME_FIREBASE_SERVICE_ACCOUNT }}
     steps:
       - uses: actions/checkout@v4
       - name: Deploy
@@ -33,12 +36,17 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4"
           command: deploy
-      - name: Copy Cloudinary keys into the Worker
-        if: env.CLOUDINARY_API_KEY != '' && env.CLOUDINARY_API_SECRET != ''
+      - name: Copy secrets into the Worker
+        if: (env.CLOUDINARY_API_KEY != '' && env.CLOUDINARY_API_SECRET != '') || env.GAME_FIREBASE_SERVICE_ACCOUNT != ''
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          node -e 'process.stdout.write(JSON.stringify({CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET}))' > "$RUNNER_TEMP/secrets.json"
+          node -e '
+            const e = process.env, out = {};
+            if (e.CLOUDINARY_API_KEY && e.CLOUDINARY_API_SECRET) Object.assign(out, { CLOUDINARY_API_KEY: e.CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET: e.CLOUDINARY_API_SECRET });
+            if (e.GAME_FIREBASE_SERVICE_ACCOUNT) out.GAME_FIREBASE_SERVICE_ACCOUNT = e.GAME_FIREBASE_SERVICE_ACCOUNT;
+            process.stdout.write(JSON.stringify(out));
+          ' > "$RUNNER_TEMP/secrets.json"
           npx --yes wrangler@4 secret bulk "$RUNNER_TEMP/secrets.json"
           rm -f "$RUNNER_TEMP/secrets.json"

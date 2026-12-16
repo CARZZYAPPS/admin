@@ -9,4 +9,5 @@ firestore.rules
 node_modules
 .wrangler
 worker.js
+admin-users.js
 firebase.json

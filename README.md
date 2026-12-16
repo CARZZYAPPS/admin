@@ -17,6 +17,12 @@ A static Firebase Authentication and Cloud Firestore workspace for browsing Carz
 
 10. The **Carzzy XP** workspace lists every player's XP (`xpPlayers` in the `carzzy-apps` project, joined with `usernames` for names) and lets the allowlisted admin set a player's total or add/subtract XP. Only the `xp` field is changed; streaks and bests stay with the Worker. Tick **Include players with no XP yet** to give XP to a signed-up player who hasn't earned any. It needs the main site's `firestore.rules`, which let `adminUsers` read `xpPlayers` and change only `xp`.
 
+11. The **Users** workspace lists every Firebase Auth account in the `carzzy-apps` project (joined with `usernames/{uid}`) and lets an allowlisted admin change a player's **username** and **profile picture** in both Firebase Auth and Firestore. It runs server-side in `admin-users.js` (`POST /api/admin/users/list`, `/update`, `/photo`) with the Admin API: the Worker signs in as a service account, so it isn't limited by Firestore rules, and it checks `adminUsers/{uid}` first.
+   - Username: sets the Auth display name and `usernames/{uid}.username`/`usernameLower`; refused if another account already has it (case-insensitive). Max 20 characters, no `/`.
+   - Picture: upload one (cropped to a square, stored on Cloudinary tagged `profile-picture` with the player's UID, so they can still replace or remove it themselves) or paste an `https://` link, or remove it. Sets the Auth photo URL and `usernames/{uid}.photoURL`/`uploadedPhotoURL`/`originalPhotoURL`, and turns `useGooglePhoto` off. The picture it replaces is deleted from Cloudinary only if that player uploaded it.
+   - The player's entry on each `leaderboards/*` document is renamed / re-pictured in place.
+   - Setup: in the Firebase console → `carzzy-apps` → Project settings → Service accounts, generate a private key and add the whole JSON as the GitHub repository secret `GAME_FIREBASE_SERVICE_ACCOUNT`; the deploy workflow copies it into the Worker. Uploads also need the Cloudinary secrets below.
+
 ## Deleting submissions
 
 Open a Feedback or Contact Form submission and choose **Delete submission**. Contact messages can carry up to 5 attachments (images or videos) that the contact page uploaded to Cloudinary (tagged `contact-us`); they're stored in the `images` field, shown in the details and deleted with the message.

@@ -12,6 +12,11 @@
 // Secrets (set once in the admin repo):
 //   npx wrangler secret put CLOUDINARY_API_KEY
 //   npx wrangler secret put CLOUDINARY_API_SECRET
+//
+// /api/admin/users/* (the Users workspace) is in admin-users.js and also needs
+// GAME_FIREBASE_SERVICE_ACCOUNT, a carzzy-apps service account JSON key.
+
+import { handleAdminUsers } from "./admin-users.js";
 
 const PROJECT_ID = "ca-feedback-89122";
 const CLOUD_NAME = "u5bvfdsm";
@@ -31,6 +36,7 @@ export default {
         return json({ error: "Something went wrong deleting this submission." }, 500);
       }
     }
+    if (url.pathname.startsWith("/api/admin/users/")) return handleAdminUsers(request, env, url.pathname);
     if (url.pathname.startsWith("/api/")) return json({ error: "Not found." }, 404);
     return env.ASSETS.fetch(request);
   }
