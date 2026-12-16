@@ -26,8 +26,8 @@
 //     photoURL: an https URL, or "" to remove the picture. Sets Auth photoURL
 //       and usernames/{uid}.photoURL/uploadedPhotoURL/originalPhotoURL, and
 //       turns useGooglePhoto off so the account page keeps the new picture.
-//       The old uploaded picture is deleted from Cloudinary if it belongs to
-//       this player (context uid), like the account page does.
+//       The picture it replaces is deleted from Cloudinary if it's this
+//       player's upload (see deleteOldPicture).
 //     Afterwards the player's entry on every leaderboards/{board} document is
 //     renamed / re-pictured in place.
 //
@@ -35,6 +35,9 @@
 //     Uploads a picture to Cloudinary as that player's profile picture
 //     (tag profile-picture, context uid=<uid>) and returns { url }. Nothing is
 //     changed on the account until /update is called with that URL.
+//
+//   POST /api/admin/users/discard-photo   { uid, url }
+//     Deletes an upload from /photo that was never saved to the account.
 //
 // Secrets:
 //   GAME_FIREBASE_SERVICE_ACCOUNT  JSON key of a carzzy-apps service account
@@ -48,7 +51,10 @@ const DOCS_ROOT = `projects/${PROJECT_ID}/databases/(default)/documents`;
 const DOCS = `https://firestore.googleapis.com/v1/${DOCS_ROOT}`;
 const IDENTITY = `https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}`;
 const CLOUD_NAME = "u5bvfdsm";
-const CLOUDINARY_IMAGES = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image`;
+const CLOUDINARY_UPLOAD = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`;
+const CLOUDINARY_RESOURCES = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/resources/image/upload`;
+// Uploads of other kinds that must never be deleted as a profile picture.
+const OTHER_UPLOAD_TAGS = ["contact-us", "football-logo"];
 const USERNAME_MAX = 20;          // same limit as the account page (auth/username.js)
 const PHOTO_MAX_BYTES = 8 * 1024 * 1024;
 const UID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
@@ -58,7 +64,8 @@ export async function handleAdminUsers(request, env, pathname) {
   const route = {
     "/api/admin/users/list": listUsers,
     "/api/admin/users/update": updateUser,
-    "/api/admin/users/photo": uploadPhoto
+    "/api/admin/users/photo": uploadPhoto,
+    "/api/admin/users/discard-photo": discardPhoto
   }[pathname];
   if (!route) return json({ error: "Not found." }, 404);
   try {
@@ -195,7 +202,7 @@ async function updateUser(request, env, token) {
     const old = new Set([str(existing.uploadedPhotoURL), str(existing.originalPhotoURL), str(existing.photoURL), account.photoUrl]
       .filter((url) => url && url !== photo));
     for (const url of old) {
-      if (await deleteOwnedPicture(env, url, uid).catch((e) => { console.error(e); return false; })) oldPicturesDeleted++;
+      if (await deleteOldPicture(env, token, url, uid).catch((e) => { console.error(e); return false; })) oldPicturesDeleted++;
     }
   }
 
@@ -229,7 +236,7 @@ async function uploadPhoto(request, env) {
   for (const [k, v] of Object.entries(params)) upload.append(k, v);
   upload.append("api_key", env.CLOUDINARY_API_KEY);
   upload.append("signature", await sha1Hex(toSign));
-  const res = await fetch(`${CLOUDINARY_IMAGES}/upload`, { method: "POST", body: upload });
+  const res = await fetch(CLOUDINARY_UPLOAD, { method: "POST", body: upload });
   if (!res.ok) {
     console.error(`Cloudinary upload failed (${res.status}): ${await res.text()}`);
     return json({ error: `Cloudinary refused the upload (${res.status}).` }, 502);
@@ -325,20 +332,81 @@ async function updateLeaderboards(token, uid, name, photo) {
 
 // ---------- Cloudinary ----------
 
-// Deletes a profile picture on our Cloudinary cloud whose context uid is this
-// player. Anything else (Google photos, other people's pictures) is left alone.
-async function deleteOwnedPicture(env, url, uid) {
+// The player's previous picture, after a new one is saved. Deleted when it's
+// on our cloud and either
+//   - tagged with this player's UID (every upload since the UID was added), or
+//   - an older upload with no UID that isn't a contact attachment or football
+//     logo and that no other player's usernames record uses.
+// Google photos and other links are never touched.
+async function deleteOldPicture(env, token, url, uid) {
+  const found = await cloudinaryResource(env, url);
+  if (!found) return false;
+  const { publicId, resource } = found;
+  const owner = resource.context?.custom?.uid;
+  if (owner !== uid) {
+    if (owner) return false;   // someone else's
+    if ((resource.tags || []).some((tag) => OTHER_UPLOAD_TAGS.includes(tag))) return false;
+    if (await usedByAnotherPlayer(token, url, uid)) return false;
+  }
+  return destroyPicture(env, publicId);
+}
+
+// An admin upload that was never saved (the editor was cancelled, or another
+// picture was uploaded or saved instead). Only pictures tagged with this
+// player's UID that the account isn't using are deleted.
+async function discardPhoto(request, env, token) {
+  const body = await request.json().catch(() => ({}));
+  const { uid, url } = body;
+  if (typeof uid !== "string" || !UID_PATTERN.test(uid)) return json({ error: "Invalid user ID." }, 400);
+  if (typeof url !== "string" || !cloudinaryPublicId(url)) return json({ error: "Not a Cloudinary picture." }, 400);
+
+  const account = (await google(token, `${IDENTITY}/accounts:lookup`, { body: { localId: [uid] } })).users?.[0];
+  const profile = (await getDoc(token, `usernames/${uid}`))?.fields || {};
+  const inUse = [account?.photoUrl, str(profile.photoURL), str(profile.uploadedPhotoURL), str(profile.originalPhotoURL)].includes(url);
+  if (inUse) return json({ ok: true, deleted: false, reason: "in use" });
+
+  const found = await cloudinaryResource(env, url);
+  if (!found) return json({ ok: true, deleted: false });
+  if (found.resource.context?.custom?.uid !== uid) return json({ error: "That picture wasn't uploaded for this player." }, 403);
+  return json({ ok: true, deleted: await destroyPicture(env, found.publicId) });
+}
+
+async function usedByAnotherPlayer(token, url, uid) {
+  for (const field of ["photoURL", "uploadedPhotoURL", "originalPhotoURL"]) {
+    const rows = await google(token, `${DOCS}:runQuery`, { body: {
+      structuredQuery: {
+        from: [{ collectionId: "usernames" }],
+        where: { fieldFilter: { field: { fieldPath: field }, op: "EQUAL", value: { stringValue: url } } },
+        limit: 10
+      }
+    } });
+    if (rows.some((row) => row.document && str(row.document.fields?.uid) !== uid)) return true;
+  }
+  return false;
+}
+
+function cloudinaryAuth(env) {
+  if (!env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) return null;
+  return `Basic ${btoa(`${env.CLOUDINARY_API_KEY}:${env.CLOUDINARY_API_SECRET}`)}`;
+}
+
+// { publicId, resource } from the Admin API, or null (not ours, gone, no keys).
+async function cloudinaryResource(env, url) {
   const publicId = cloudinaryPublicId(url);
-  if (!publicId || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) return false;
-  const auth = `Basic ${btoa(`${env.CLOUDINARY_API_KEY}:${env.CLOUDINARY_API_SECRET}`)}`;
+  const auth = cloudinaryAuth(env);
+  if (!publicId || !auth) return null;
   const path = publicId.split("/").map(encodeURIComponent).join("/");
-  const info = await fetch(`${CLOUDINARY_IMAGES}/upload/${path}?context=true`, { headers: { Authorization: auth } });
-  if (!info.ok) return false;
-  const resource = await info.json();
-  if (resource.context?.custom?.uid !== uid) return false;
+  const res = await fetch(`${CLOUDINARY_RESOURCES}/${path}`, { headers: { Authorization: auth } });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Cloudinary lookup failed (${res.status}): ${await res.text()}`);
+  return { publicId, resource: await res.json() };
+}
+
+async function destroyPicture(env, publicId) {
   const params = new URLSearchParams({ "public_ids[]": publicId, invalidate: "true" });
-  const res = await fetch(`${CLOUDINARY_IMAGES}/upload?${params}`, { method: "DELETE", headers: { Authorization: auth } });
-  return res.ok && (await res.json()).deleted?.[publicId] === "deleted";
+  const res = await fetch(`${CLOUDINARY_RESOURCES}?${params}`, { method: "DELETE", headers: { Authorization: cloudinaryAuth(env) } });
+  if (!res.ok) throw new Error(`Cloudinary delete failed (${res.status}): ${await res.text()}`);
+  return (await res.json()).deleted?.[publicId] === "deleted";
 }
 
 function cloudinaryPublicId(value) {

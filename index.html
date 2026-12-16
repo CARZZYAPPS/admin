@@ -796,7 +796,7 @@
             </div>
           </div>
           <input id="user-edit-photo-url" type="url" placeholder="https://… (empty = no picture)" autocomplete="off" spellcheck="false">
-          <p class="form-hint">Uploads are cropped to a square and stored on Cloudinary as this player's picture. Saved as the Auth photo URL and in <code>usernames/{uid}</code> (photoURL and uploadedPhotoURL); the picture it replaces is deleted if the player uploaded it.</p>
+          <p class="form-hint">Uploads are cropped to a square and stored on Cloudinary as this player's picture; uploads you don't save are deleted. Saved as the Auth photo URL and in <code>usernames/{uid}</code> (photoURL and uploadedPhotoURL); the picture it replaces is deleted from Cloudinary if it was uploaded for this player.</p>
         </div>
         <p id="user-edit-error" class="login-error hidden" role="alert"></p>
         <div style="display:flex;justify-content:flex-end;gap:9px;margin-top:18px">
@@ -1749,6 +1749,7 @@
     let adminUsers = [];
     let editingUser = null;
     let editingUserStart = { username: "", photoURL: "" };
+    let editorUploads = [];   // pictures uploaded while the editor is open
 
     async function adminUsersRequest(path, body) {
       const idToken = await gameAuth.currentUser.getIdToken();
@@ -1901,10 +1902,21 @@
       $("user-edit-username").focus();
     }
 
-    function closeUserEditor() {
+    // keep: the picture that was just saved. Every other upload from this
+    // editor was never saved, so it's deleted from Cloudinary.
+    function closeUserEditor({ keep = "" } = {}) {
+      if (editingUser) discardUploads(editingUser.uid, editorUploads.filter((url) => url !== keep));
+      editorUploads = [];
       $("user-edit-backdrop").classList.add("hidden");
       $("user-edit-file").value = "";
       editingUser = null;
+    }
+
+    function discardUploads(uid, urls) {
+      for (const url of urls) {
+        adminUsersRequest("discard-photo", { uid, url })
+          .catch((error) => console.warn("Could not delete an unsaved upload.", url, error));
+      }
     }
 
     // Centre square, at most 512px, as a JPEG (like the account page's crop).
@@ -1932,6 +1944,7 @@
         form.append("uid", editingUser.uid);
         form.append("photo", await squarePicture(file), "profile.jpg");
         const { url } = await adminUsersRequest("photo", form);
+        editorUploads.push(url);
         $("user-edit-photo-url").value = url;
         updateUserPreview();
       } catch (error) {
@@ -1974,7 +1987,7 @@
       showUserEditError("");
       try {
         const result = await adminUsersRequest("update", changes);
-        closeUserEditor();
+        closeUserEditor({ keep: photoURL });
         if (await loadUsers()) {
           const parts = [`Saved ${changes.username || userName(user) || user.uid}.`];
           if (result.leaderboardsUpdated?.length) parts.push(`Updated ${result.leaderboardsUpdated.length} leaderboard${result.leaderboardsUpdated.length === 1 ? "" : "s"}.`);
@@ -2640,8 +2653,8 @@
       $("user-edit-photo-url").value = "";
       updateUserPreview();
     });
-    $("close-user-edit").addEventListener("click", closeUserEditor);
-    $("cancel-user-edit").addEventListener("click", closeUserEditor);
+    $("close-user-edit").addEventListener("click", () => closeUserEditor());
+    $("cancel-user-edit").addEventListener("click", () => closeUserEditor());
     $("user-edit-backdrop").addEventListener("click", (event) => {
       if (event.target === $("user-edit-backdrop")) closeUserEditor();
     });
