@@ -323,6 +323,31 @@
     .launch-preview-copy { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
     .launch-modal { width: min(100%, 700px); max-height: min(88vh, 790px); }
     .launch-modal .modal-body { padding-bottom: 10px; }
+    .poll-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 9px; margin-bottom: 18px; }
+    .poll-template { display: flex; flex-direction: column; gap: 5px; padding: 12px; border: 1px solid #303a36; border-radius: 9px; color: var(--text); background: #0f1413; text-align: left; cursor: pointer; }
+    .poll-template:hover:not(:disabled) { border-color: #52615b; }
+    .poll-template[aria-pressed="true"] { border-color: var(--teal); background: var(--teal-dim); }
+    .poll-template:disabled { cursor: not-allowed; }
+    .poll-template:disabled:not([aria-pressed="true"]) { opacity: .4; }
+    .poll-template svg { width: 18px; height: 18px; color: var(--teal); }
+    .poll-template strong { font-size: 11px; }
+    .poll-template span { color: var(--muted); font-size: 10px; line-height: 1.45; }
+    .poll-option-row { display: flex; gap: 7px; margin-bottom: 7px; }
+    .poll-option-row input { flex: 1; min-width: 0; }
+    .poll-option-row .icon-button { flex: 0 0 40px; height: 40px; }
+    .launch-status.closed { border-color: rgba(243,199,121,.3); color: var(--amber); background: rgba(243,199,121,.07); }
+    .poll-card-options { margin: 0; color: #9aa59f; font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+    .poll-summary { display: flex; flex-wrap: wrap; gap: 28px; margin-bottom: 18px; }
+    .poll-summary strong { display: block; font: 700 25px Manrope, sans-serif; letter-spacing: -.7px; }
+    .poll-summary span { color: var(--muted); font-size: 11px; }
+    .poll-results th { padding: 0 0 8px; }
+    .poll-results thead { background: transparent; }
+    .poll-results td, .poll-results tbody th { padding: 9px 0; border-top: 1px solid #222a27; color: var(--text); font: 400 12px "DM Sans", sans-serif; letter-spacing: 0; text-transform: none; white-space: normal; overflow-wrap: anywhere; }
+    .poll-results tbody th { width: 34%; padding-right: 14px; }
+    .poll-results .num { width: 58px; padding-left: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+    .poll-bar { height: 14px; border-radius: 0 4px 4px 0; background: var(--teal); }
+    .poll-answers { margin: 0; padding: 0; list-style: none; }
+    .poll-answers li { padding: 11px 0; border-top: 1px solid #222a27; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
     .spinner { width: 15px; height: 15px; border: 2px solid #42504a; border-top-color: var(--teal); border-radius: 50%; animation: spin .7s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
     @media (max-width: 850px) {
@@ -449,6 +474,10 @@
         <button id="nav-launches" class="nav-item" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M8 2 6 4m10-2 2 2"/></svg>
           Launch countdowns
+        </button>
+        <button id="nav-polls" class="nav-item" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+          Polls
         </button>
         <button id="nav-rhythm-runner" class="nav-item" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 18h3l3-12 4 12 3-8 2 4h2"/></svg>
@@ -593,6 +622,30 @@
         </div>
         <div id="launch-list" class="launch-grid" aria-live="off">
           <div class="launch-empty"><div><span class="spinner" aria-label="Loading countdowns"></span><p class="empty-copy">Loading countdowns…</p></div></div>
+        </div>
+      </section>
+      <section id="polls-workspace" class="content workspace-view hidden" aria-labelledby="polls-title">
+        <div id="poll-error" class="notice error launch-notice hidden" role="alert"></div>
+        <div id="poll-message" class="notice launch-notice hidden" role="status"></div>
+        <section class="page-heading">
+          <div>
+            <div class="eyebrow">Audience</div>
+            <h1 id="polls-title">Polls</h1>
+            <p class="subtitle">Open polls pop up on carzzyapps.com for returning visitors who haven’t answered yet. Answers are anonymous.</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:9px">
+            <button id="refresh-polls" class="icon-button" type="button" aria-label="Refresh polls" title="Refresh polls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 17.5 6L20 12M4 12l2.5 6A7 7 0 0 0 18.4 15"/></svg></button>
+            <button id="create-poll" class="launch-primary" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> New poll</button>
+          </div>
+        </section>
+        <div id="poll-filters" class="launch-filters" role="group" aria-label="Filter polls">
+          <button class="launch-filter" type="button" data-poll-filter="all" aria-pressed="true">All</button>
+          <button class="launch-filter" type="button" data-poll-filter="open" aria-pressed="false">Open</button>
+          <button class="launch-filter" type="button" data-poll-filter="draft" aria-pressed="false">Drafts</button>
+          <button class="launch-filter" type="button" data-poll-filter="closed" aria-pressed="false">Closed</button>
+        </div>
+        <div id="poll-list" class="launch-grid">
+          <div class="launch-empty"><div><span class="spinner" aria-label="Loading polls"></span><p class="empty-copy">Loading polls…</p></div></div>
         </div>
       </section>
       <section id="rhythm-runner-workspace" class="content workspace-view hidden" aria-labelledby="rhythm-runner-title">
@@ -944,13 +997,68 @@
     </form>
   </div>
 
+  <div id="poll-editor-backdrop" class="modal-backdrop hidden" role="presentation">
+    <form id="poll-form" class="detail-modal launch-modal" role="dialog" aria-modal="true" aria-labelledby="poll-form-title">
+      <div class="modal-head">
+        <div><h2 id="poll-form-title">Create a poll</h2><p>Pick a template, then make the question your own.</p></div>
+        <button id="close-poll-editor" class="icon-button" type="button" aria-label="Close poll editor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p id="poll-locked" class="notice hidden">This poll has already been opened, so its template and answers are locked to keep the results accurate. You can still fix the wording of the question.</p>
+        <div id="poll-templates" class="poll-templates" role="group" aria-label="Poll template"></div>
+        <div class="launch-form-grid">
+          <div class="field full">
+            <label for="poll-question">Question</label>
+            <input id="poll-question" type="text" maxlength="160" required>
+          </div>
+          <div class="field full">
+            <label for="poll-description">Extra details <span class="form-hint">(optional)</span></label>
+            <input id="poll-description" type="text" maxlength="300" placeholder="A little context shown under the question">
+          </div>
+          <div class="field full">
+            <label id="poll-options-label">Answers</label>
+            <div id="poll-options" role="group" aria-labelledby="poll-options-label"></div>
+            <button id="poll-add-option" class="text-button" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Add answer</button>
+            <p id="poll-options-hint" class="form-hint"></p>
+          </div>
+          <div class="field full">
+            <label for="poll-status">Visibility</label>
+            <select id="poll-status"></select>
+          </div>
+        </div>
+        <p id="poll-form-error" class="launch-form-message" role="alert"></p>
+        <div class="launch-form-actions">
+          <span class="form-hint">Opening a poll starts showing it on the site.</span>
+          <div>
+            <button id="cancel-poll-editor" class="text-button" type="button">Cancel</button>
+            <button id="save-poll" class="launch-primary" type="submit">Save poll</button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div id="poll-results-backdrop" class="modal-backdrop hidden" role="presentation">
+    <section class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="poll-results-title">
+      <div class="modal-head">
+        <div><h2 id="poll-results-title">Poll results</h2><p id="poll-results-subtitle"></p></div>
+        <button id="close-poll-results" class="icon-button" type="button" aria-label="Close results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button>
+      </div>
+      <div id="poll-results-body" class="modal-body" aria-live="polite"></div>
+      <div class="modal-foot">
+        <p>Anonymous: no name, email or account is saved with an answer.</p>
+        <button id="refresh-poll-results" class="text-button" type="button">Refresh</button>
+      </div>
+    </section>
+  </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import {
       getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
     import {
-      addDoc, collection, deleteDoc, doc, getDoc, getDocs, getFirestore,
+      addDoc, collection, deleteDoc, doc, getCountFromServer, getDoc, getDocs, getFirestore,
       limit, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
@@ -979,6 +1087,41 @@
     const CUSTOM_TABS_STORAGE_KEY = "carzzyapps-admin-custom-tabs";
     const LAUNCH_COLLECTION = "launchCountdowns";
     const MAIN_SITE_API = "https://www.carzzyapps.com";
+    const POLL_COLLECTION = "polls";
+    const pollIcon = (paths) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+    // type is how the poll is answered (poll-popup.js in the main site repo
+    // draws each one, and firestore.rules checks the answers):
+    //   single = pick one, multi = pick any, rating = stars, scale = numbers, text = written.
+    // An answer stores positions in the options list, never the labels.
+    // "fixed" templates don't let you edit the options.
+    const POLL_TEMPLATES = {
+      "multiple-choice": { name: "Multiple choice", hint: "Pick one answer from a list.", type: "single",
+        question: "Which game should we update next?", options: ["", "", ""],
+        icon: pollIcon('<circle cx="5" cy="6" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="5" cy="18" r="2"/><path d="M11 6h9M11 12h9M11 18h9"/>') },
+      "select-all": { name: "Select all that apply", hint: "Pick as many answers as they like.", type: "multi",
+        question: "Which games do you play?", options: ["", "", ""],
+        icon: pollIcon('<rect x="3" y="4" width="6" height="6" rx="1"/><path d="m4 17 2 2 4-4M13 7h8M13 17h8"/>') },
+      "yes-no": { name: "Yes or no", hint: "A quick straight answer.", type: "single",
+        question: "Do you like the new home page?", options: ["Yes", "No", "Not sure"],
+        icon: pollIcon('<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>') },
+      "this-or-that": { name: "This or that", hint: "Two choices, side by side.", type: "single", exact: 2,
+        question: "Which one do you prefer?", options: ["", ""],
+        icon: pollIcon('<rect x="3" y="5" width="7" height="14" rx="1.5"/><rect x="14" y="5" width="7" height="14" rx="1.5"/>') },
+      "reaction": { name: "Reaction", hint: "Answer with an emoji feeling.", type: "single",
+        question: "How do you feel about the latest update?", options: ["😍 Love it", "🙂 Like it", "😐 It’s okay", "🙁 Not for me"],
+        icon: pollIcon('<circle cx="12" cy="12" r="9"/><path d="M8 14a4.5 4.5 0 0 0 8 0M9 9v.5M15 9v.5"/>') },
+      "star-rating": { name: "Star rating", hint: "One to five stars, with an average.", type: "rating", fixed: true,
+        question: "How would you rate Carzzy Apps?", options: ["1", "2", "3", "4", "5"],
+        icon: pollIcon('<path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7Z"/>') },
+      "scale": { name: "0 to 10 scale", hint: "How likely or how much, with an average.", type: "scale", fixed: true,
+        question: "How likely are you to recommend us to a friend?", options: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
+        icon: pollIcon('<path d="M3 12h18M3 8v8M21 8v8"/><circle cx="14" cy="12" r="2.5"/>') },
+      "open-answer": { name: "Written answer", hint: "Visitors reply in their own words.", type: "text", fixed: true,
+        question: "What should we build next?", options: [],
+        icon: pollIcon('<path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9h8M8 12h5"/>') }
+    };
+    const POLL_MAX_OPTIONS = 10;
+    const POLL_STATUS_NAMES = { draft: "Draft", open: "Open", closed: "Closed" };
     const PUBLIC_LAUNCH_URL = "https://www.carzzyapps.com/launch-countdowns/";
     const LAUNCH_ACCENTS = {
       teal: "#00d1b2",
@@ -1017,6 +1160,14 @@
     let editingLaunchId = null;
     let launchLoadSequence = 0;
     let launchMessageTimer;
+    let polls = [];
+    let pollFilter = "all";
+    let pollLoadSequence = 0;
+    let pollMessageTimer;
+    let editingPoll = null;
+    let pollTemplate = "multiple-choice";
+    let resultsPoll = null;
+    let resultsSequence = 0;
     let activeWorkspace = "submissions";
     let gameAuth;
     let gameDb;
@@ -1259,13 +1410,17 @@
       const rhythmRunner = section === "rhythm-runner";
       const xp = section === "xp";
       const users = section === "users";
-      const submissionsView = !launches && !rhythmRunner && !xp && !users;
-      activeWorkspace = users ? "users" : xp ? "xp" : rhythmRunner ? "rhythm-runner" : launches ? "launches" : "submissions";
+      const pollsView = section === "polls";
+      const submissionsView = !launches && !rhythmRunner && !xp && !users && !pollsView;
+      activeWorkspace = pollsView ? "polls" : users ? "users" : xp ? "xp" : rhythmRunner ? "rhythm-runner" : launches ? "launches" : "submissions";
       $("submissions-workspace").classList.toggle("hidden", !submissionsView);
       $("launches-workspace").classList.toggle("hidden", !launches);
       $("rhythm-runner-workspace").classList.toggle("hidden", !rhythmRunner);
       $("xp-workspace").classList.toggle("hidden", !xp);
       $("users-workspace").classList.toggle("hidden", !users);
+      $("polls-workspace").classList.toggle("hidden", !pollsView);
+      $("nav-polls").classList.toggle("active", pollsView);
+      $("nav-polls").toggleAttribute("aria-current", pollsView);
       $("nav-submissions").classList.toggle("active", submissionsView);
       $("nav-launches").classList.toggle("active", launches);
       $("nav-rhythm-runner").classList.toggle("active", rhythmRunner);
@@ -1276,9 +1431,10 @@
       $("nav-rhythm-runner").toggleAttribute("aria-current", rhythmRunner);
       $("nav-xp").toggleAttribute("aria-current", xp);
       $("nav-users").toggleAttribute("aria-current", users);
-      $("workspace-name").textContent = users ? "Users" : xp ? "Carzzy XP" : rhythmRunner ? "Rhythm Runner leaderboard" : launches ? "Launch countdowns" : "Submissions";
+      $("workspace-name").textContent = pollsView ? "Polls" : users ? "Users" : xp ? "Carzzy XP" : rhythmRunner ? "Rhythm Runner leaderboard" : launches ? "Launch countdowns" : "Submissions";
       $("refresh").classList.toggle("hidden", !submissionsView);
       $("refresh-label").classList.toggle("hidden", !submissionsView);
+      if (pollsView) loadPolls();
       if (rhythmRunner && gameAuthorized) loadRhythmRunnerScores();
       if (xp && gameAuthorized) loadXpPlayers();
       if (users && gameAuthorized) loadUsers();
@@ -2181,6 +2337,334 @@
       }
     }
 
+    // ---------- Polls ----------
+    // polls/{id} holds the question; polls/{id}/votes/{random id} holds one
+    // answer each ({ choices, createdAt } or { text, createdAt }) with nothing
+    // about who sent it. Visitors answer without signing in.
+
+    const pollVotes = (id) => collection(db, POLL_COLLECTION, id, "votes");
+    const plural = (count, word) => `${count.toLocaleString()} ${word}${count === 1 ? "" : "s"}`;
+
+    function showPollError(message) {
+      $("poll-error").textContent = message;
+      $("poll-error").classList.toggle("hidden", !message);
+    }
+
+    function pollErrorText(error, fallback) {
+      return error.code === "permission-denied"
+        ? "Firestore rules do not allow this. Deploy the polls rules in firestore.rules, then try again."
+        : fallback;
+    }
+
+    function showPollMessage(message) {
+      $("poll-message").textContent = message;
+      $("poll-message").classList.remove("hidden");
+      window.clearTimeout(pollMessageTimer);
+      pollMessageTimer = window.setTimeout(() => $("poll-message").classList.add("hidden"), 4500);
+    }
+
+    async function loadPolls() {
+      const sequence = ++pollLoadSequence;
+      showPollError("");
+      try {
+        const snapshot = await getDocs(query(collection(db, POLL_COLLECTION), orderBy("createdAt", "desc"), limit(100)));
+        const loaded = await Promise.all(snapshot.docs.map(async (document) => {
+          const data = document.data();
+          const total = data.status === "draft" ? 0 : (await getCountFromServer(pollVotes(document.id))).data().count;
+          return { id: document.id, data, total };
+        }));
+        if (sequence !== pollLoadSequence) return;
+        polls = loaded;
+        renderPolls();
+      } catch (error) {
+        console.error("Unable to load polls.", error);
+        if (sequence !== pollLoadSequence) return;
+        showPollError(pollErrorText(error, "Polls could not be loaded. Check your connection, then refresh."));
+        $("poll-list").innerHTML = '<div class="launch-empty"><p class="empty-copy">The poll list could not be loaded.</p></div>';
+      }
+    }
+
+    function renderPolls() {
+      const shown = polls.filter(({ data }) => pollFilter === "all" || data.status === pollFilter);
+      if (!shown.length) {
+        $("poll-list").innerHTML = `<div class="launch-empty"><div>
+          <h3>${polls.length ? "No polls here" : "No polls yet"}</h3>
+          <p>${polls.length ? "Try another filter to see your polls." : "Create a poll from a template. Save it as a draft or open it right away."}</p>
+        </div></div>`;
+        return;
+      }
+      $("poll-list").innerHTML = shown.map(({ id, data, total }) => {
+        const template = POLL_TEMPLATES[data.template];
+        const status = POLL_STATUS_NAMES[data.status] ? data.status : "draft";
+        const action = (name, label, extra = "") => `<button class="launch-action ${extra}" type="button" data-poll-action="${name}" data-poll-id="${escapeHtml(id)}">${label}</button>`;
+        const summary = template?.fixed ? template.hint : (data.options || []).join(" · ");
+        return `<article class="launch-card">
+          <div class="launch-card-top">
+            <div class="launch-card-topline">
+              <span class="launch-category">${escapeHtml(template?.name || "Poll")}</span>
+              <span class="launch-status ${status === "open" ? "published" : status}">${POLL_STATUS_NAMES[status]}</span>
+            </div>
+            <h3>${escapeHtml(data.question || "Untitled poll")}</h3>
+            <p class="poll-card-options">${escapeHtml(summary)}</p>
+          </div>
+          <div class="launch-card-body">
+            <div class="launch-date">${status === "draft" ? "Not shown to visitors yet" : plural(total, "response")} · Created ${escapeHtml(formatDate(submissionDate(data)))}</div>
+            <div class="launch-card-actions">
+              ${status === "draft" ? "" : action("results", "View results")}
+              ${status === "open" ? action("close", "Close poll") : action("open", status === "draft" ? "Open poll" : "Reopen poll")}
+              ${action("edit", "Edit")}
+              ${action("delete", "Delete", "danger")}
+            </div>
+          </div>
+        </article>`;
+      }).join("");
+    }
+
+    function readPollOptions() {
+      return [...$("poll-options").querySelectorAll("input")].map((input) => input.value);
+    }
+
+    function renderPollOptions(options) {
+      const template = POLL_TEMPLATES[pollTemplate];
+      const locked = !!editingPoll && editingPoll.data.status !== "draft";
+      const fixed = locked || !!template.fixed;
+      const canRemove = !fixed && !template.exact && options.length > 2;
+      $("poll-options").replaceChildren(...(template.fixed ? [] : options.map((value, index) => {
+        const row = document.createElement("div");
+        row.className = "poll-option-row";
+        const input = document.createElement("input");
+        input.type = "text";
+        input.maxLength = 80;
+        input.value = value;
+        input.disabled = fixed;
+        input.placeholder = `Answer ${index + 1}`;
+        input.setAttribute("aria-label", `Answer ${index + 1}`);
+        row.append(input);
+        if (canRemove) {
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "icon-button";
+          remove.dataset.removeOption = String(index);
+          remove.setAttribute("aria-label", `Remove answer ${index + 1}`);
+          remove.innerHTML = TRASH_ICON;
+          row.append(remove);
+        }
+        return row;
+      })));
+      $("poll-add-option").classList.toggle("hidden", fixed || !!template.exact || options.length >= POLL_MAX_OPTIONS);
+      $("poll-options-hint").textContent = template.type === "rating" ? "Visitors choose 1 to 5 stars."
+        : template.type === "scale" ? "Visitors choose a number from 0 to 10."
+        : template.type === "text" ? "Visitors type an answer of up to 500 characters."
+        : "";
+    }
+
+    function renderPollTemplates() {
+      const locked = !!editingPoll && editingPoll.data.status !== "draft";
+      $("poll-templates").innerHTML = Object.entries(POLL_TEMPLATES).map(([key, template]) =>
+        `<button class="poll-template" type="button" data-poll-template="${key}" aria-pressed="${key === pollTemplate}" ${locked ? "disabled" : ""}>
+          ${template.icon}<strong>${template.name}</strong><span>${template.hint}</span>
+        </button>`).join("");
+      $("poll-question").placeholder = `e.g. ${POLL_TEMPLATES[pollTemplate].question}`;
+    }
+
+    function choosePollTemplate(key) {
+      const previous = POLL_TEMPLATES[pollTemplate];
+      const next = POLL_TEMPLATES[key];
+      const current = readPollOptions();
+      // Keep answers someone typed when moving between editable templates.
+      const typed = !previous.fixed && current.some((value, index) => value.trim() && value !== previous.options[index]);
+      const keep = typed && !next.fixed && (!next.exact || current.length === next.exact);
+      pollTemplate = key;
+      renderPollTemplates();
+      renderPollOptions(keep ? current : next.options);
+      $("poll-templates").querySelector('[aria-pressed="true"]').focus();
+    }
+
+    function openPollEditor(poll = null) {
+      editingPoll = poll;
+      const status = poll?.data.status || "draft";
+      pollTemplate = POLL_TEMPLATES[poll?.data.template] ? poll.data.template : "multiple-choice";
+      $("poll-form").reset();
+      $("poll-form-error").textContent = "";
+      $("poll-form-title").textContent = poll ? "Edit poll" : "Create a poll";
+      $("poll-locked").classList.toggle("hidden", status === "draft");
+      $("poll-question").value = poll?.data.question || "";
+      $("poll-description").value = poll?.data.description || "";
+      // Once opened, a poll can be closed but not turned back into a draft.
+      $("poll-status").innerHTML = status === "draft"
+        ? '<option value="draft">Save as draft</option><option value="open">Open poll and show it on the site</option>'
+        : '<option value="open">Open</option><option value="closed">Closed</option>';
+      $("poll-status").value = status;
+      renderPollTemplates();
+      renderPollOptions(poll?.data.options || POLL_TEMPLATES[pollTemplate].options);
+      $("poll-editor-backdrop").classList.remove("hidden");
+      $("poll-question").focus();
+    }
+
+    function closePollEditor() {
+      $("poll-editor-backdrop").classList.add("hidden");
+      editingPoll = null;
+    }
+
+    async function savePoll(event) {
+      event.preventDefault();
+      const template = POLL_TEMPLATES[pollTemplate];
+      const locked = !!editingPoll && editingPoll.data.status !== "draft";
+      const question = $("poll-question").value.trim();
+      const fail = (message, field) => {
+        $("poll-form-error").textContent = message;
+        field?.focus();
+      };
+      if (!question) return fail("Add a question for this poll.", $("poll-question"));
+      const options = template.fixed ? template.options : readPollOptions().map((value) => value.trim()).filter(Boolean);
+      if (!locked && !template.fixed) {
+        if (options.length < 2) return fail("Add at least two answers.", $("poll-options").querySelector("input"));
+        if (new Set(options.map((value) => value.toLowerCase())).size !== options.length) return fail("Each answer needs to be different.");
+      }
+      const data = {
+        question,
+        description: $("poll-description").value.trim(),
+        status: $("poll-status").value,
+        updatedAt: serverTimestamp()
+      };
+      if (!locked) Object.assign(data, { template: pollTemplate, type: template.type, options });
+
+      const button = $("save-poll");
+      button.disabled = true;
+      button.textContent = "Saving…";
+      fail("");
+      try {
+        if (editingPoll) await updateDoc(doc(db, POLL_COLLECTION, editingPoll.id), data);
+        else await addDoc(collection(db, POLL_COLLECTION), { ...data, createdAt: serverTimestamp() });
+        closePollEditor();
+        await loadPolls();
+        showPollMessage(data.status === "open" ? "Poll saved and open on the site."
+          : data.status === "closed" ? "Poll saved. It’s closed to new answers." : "Poll saved as a draft.");
+      } catch (error) {
+        console.error("Unable to save poll.", error);
+        fail(pollErrorText(error, "This poll could not be saved. Check your connection and try again."));
+      } finally {
+        button.disabled = false;
+        button.textContent = "Save poll";
+      }
+    }
+
+    // Close it first so no answers arrive while they're being deleted, and
+    // delete the poll last so a failed delete can be tried again.
+    async function deletePoll(poll) {
+      const reference = doc(db, POLL_COLLECTION, poll.id);
+      if (poll.data.status === "open") await updateDoc(reference, { status: "closed", updatedAt: serverTimestamp() });
+      while (poll.data.status !== "draft") {
+        const snapshot = await getDocs(query(pollVotes(poll.id), limit(400)));
+        if (snapshot.empty) break;
+        const batch = writeBatch(db);
+        snapshot.docs.forEach((vote) => batch.delete(vote.ref));
+        await batch.commit();
+      }
+      await deleteDoc(reference);
+    }
+
+    async function handlePollAction(event) {
+      const button = event.target.closest("[data-poll-action]");
+      const poll = button && polls.find(({ id }) => id === button.dataset.pollId);
+      if (!poll) return;
+      const action = button.dataset.pollAction;
+      if (action === "edit") return openPollEditor(poll);
+      if (action === "results") return openPollResults(poll);
+      if (action === "delete" && !await confirmDelete({
+        title: "Delete poll?",
+        message: `“${poll.data.question}” and its ${plural(poll.total, "response")} will be deleted.`
+      })) return;
+      button.disabled = true;
+      try {
+        if (action === "delete") await deletePoll(poll);
+        else await updateDoc(doc(db, POLL_COLLECTION, poll.id), {
+          status: action === "open" ? "open" : "closed",
+          updatedAt: serverTimestamp()
+        });
+        await loadPolls();
+        showPollMessage({ delete: "Poll deleted.", open: "Poll is open on the site.", close: "Poll closed. Its results are kept." }[action]);
+      } catch (error) {
+        console.error("Unable to update poll.", error);
+        await loadPolls();
+        showPollError(pollErrorText(error, "This poll could not be updated. Check your connection and try again."));
+      }
+    }
+
+    function openPollResults(poll) {
+      resultsPoll = poll;
+      $("poll-results-title").textContent = poll.data.question;
+      $("poll-results-subtitle").textContent = `${POLL_TEMPLATES[poll.data.template]?.name || "Poll"} · ${POLL_STATUS_NAMES[poll.data.status]}`;
+      $("poll-results-backdrop").classList.remove("hidden");
+      $("close-poll-results").focus();
+      loadPollResults();
+    }
+
+    function closePollResults() {
+      resultsSequence++;
+      resultsPoll = null;
+      $("poll-results-backdrop").classList.add("hidden");
+    }
+
+    async function loadPollResults() {
+      const poll = resultsPoll;
+      if (!poll) return;
+      const sequence = ++resultsSequence;
+      const body = $("poll-results-body");
+      body.innerHTML = '<span class="spinner" style="display:block" aria-label="Loading results"></span>';
+      try {
+        const markup = poll.data.type === "text" ? await writtenResults(poll) : await countedResults(poll);
+        if (sequence === resultsSequence) body.innerHTML = markup;
+      } catch (error) {
+        console.error("Unable to load poll results.", error);
+        if (sequence !== resultsSequence) return;
+        body.innerHTML = `<p class="login-error" role="alert">${escapeHtml(pollErrorText(error, "Results could not be loaded. Check your connection and refresh."))}</p>`;
+      }
+    }
+
+    const NO_RESPONSES = '<p class="empty-copy">No responses yet. They’ll show up here as visitors answer.</p>';
+
+    async function writtenResults(poll) {
+      const [count, snapshot] = await Promise.all([
+        getCountFromServer(pollVotes(poll.id)),
+        getDocs(query(pollVotes(poll.id), orderBy("createdAt", "desc"), limit(200)))
+      ]);
+      const total = count.data().count;
+      if (!total) return NO_RESPONSES;
+      return `<div class="poll-summary"><div><strong>${total.toLocaleString()}</strong><span>${total === 1 ? "response" : "responses"}</span></div></div>
+        ${total > snapshot.size ? `<p class="form-hint">Showing the newest ${snapshot.size}.</p>` : ""}
+        <ul class="poll-answers">${snapshot.docs.map((vote) => `<li>${escapeHtml(vote.data().text)}</li>`).join("")}</ul>`;
+    }
+
+    // Counts are added up by Firestore, so no single answer is downloaded.
+    async function countedResults(poll) {
+      const { options, type } = poll.data;
+      const [total, ...counts] = (await Promise.all([
+        getCountFromServer(pollVotes(poll.id)),
+        ...options.map((_, index) => getCountFromServer(query(pollVotes(poll.id), where("choices", "array-contains", index))))
+      ])).map((snapshot) => snapshot.data().count);
+      if (!total) return NO_RESPONSES;
+      const numeric = type === "rating" || type === "scale";
+      const counted = counts.reduce((sum, count) => sum + count, 0);
+      const average = numeric && counted ? options.reduce((sum, label, index) => sum + Number(label) * counts[index], 0) / counted : 0;
+      const most = Math.max(...counts, 1);
+      return `<div class="poll-summary">
+          <div><strong>${total.toLocaleString()}</strong><span>${total === 1 ? "response" : "responses"}</span></div>
+          ${numeric ? `<div><strong>${average.toFixed(1)}</strong><span>average out of ${escapeHtml(options.at(-1))}</span></div>` : ""}
+        </div>
+        <table class="poll-results">
+          <thead><tr><th scope="col">Answer</th><td style="border:0"></td><th scope="col" class="num">Votes</th><th scope="col" class="num">Share</th></tr></thead>
+          <tbody>${options.map((label, index) => {
+            const text = type === "rating" ? plural(Number(label), "star") : label;
+            const share = `${Math.round(counts[index] / total * 100)}%`;
+            return `<tr title="${escapeHtml(`${text}: ${plural(counts[index], "vote")} (${share})`)}"><th scope="row">${escapeHtml(text)}</th>
+              <td>${counts[index] ? `<div class="poll-bar" style="width:${Math.max(counts[index] / most * 100, 1)}%"></div>` : ""}</td>
+              <td class="num">${counts[index].toLocaleString()}</td><td class="num">${share}</td></tr>`;
+          }).join("")}</tbody>
+        </table>
+        ${type === "multi" ? '<p class="form-hint" style="margin-top:12px">Visitors could pick more than one answer, so shares can add up to more than 100%.</p>' : ""}`;
+    }
+
     function renderStats(items) {
       $("total-count").textContent = String(items.length);
       const today = new Date();
@@ -2632,6 +3116,7 @@
     });
     $("nav-submissions").addEventListener("click", () => showWorkspace("submissions"));
     $("nav-launches").addEventListener("click", () => showWorkspace("launches"));
+    $("nav-polls").addEventListener("click", () => showWorkspace("polls"));
     $("nav-rhythm-runner").addEventListener("click", () => showWorkspace("rhythm-runner"));
     $("nav-xp").addEventListener("click", () => showWorkspace("xp"));
     $("nav-users").addEventListener("click", () => showWorkspace("users"));
@@ -2798,8 +3283,44 @@
       if (event.key === "Escape") $("detail-backdrop").classList.add("hidden");
       if (event.key === "Escape") $("add-tab-backdrop").classList.add("hidden");
       if (event.key === "Escape") closeLaunchEditor();
+      if (event.key === "Escape") closePollEditor();
+      if (event.key === "Escape") closePollResults();
       if (event.key === "Escape") closeXpEditor();
       if (event.key === "Escape" && $("confirm-backdrop").classList.contains("hidden")) closeUserEditor();
+    });
+    $("create-poll").addEventListener("click", () => openPollEditor());
+    $("refresh-polls").addEventListener("click", loadPolls);
+    $("poll-list").addEventListener("click", handlePollAction);
+    $("poll-form").addEventListener("submit", savePoll);
+    $("close-poll-editor").addEventListener("click", closePollEditor);
+    $("cancel-poll-editor").addEventListener("click", closePollEditor);
+    $("poll-templates").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-poll-template]");
+      if (button) choosePollTemplate(button.dataset.pollTemplate);
+    });
+    $("poll-add-option").addEventListener("click", () => {
+      renderPollOptions([...readPollOptions(), ""]);
+      $("poll-options").querySelector(".poll-option-row:last-child input").focus();
+    });
+    $("poll-options").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-remove-option]");
+      if (!button) return;
+      renderPollOptions(readPollOptions().filter((_, index) => index !== Number(button.dataset.removeOption)));
+      $("poll-add-option").focus();
+    });
+    $("poll-filters").addEventListener("click", (event) => {
+      const filter = event.target.closest("[data-poll-filter]");
+      if (!filter) return;
+      pollFilter = filter.dataset.pollFilter;
+      for (const button of $("poll-filters").querySelectorAll("[data-poll-filter]")) {
+        button.setAttribute("aria-pressed", String(button === filter));
+      }
+      renderPolls();
+    });
+    $("close-poll-results").addEventListener("click", closePollResults);
+    $("refresh-poll-results").addEventListener("click", loadPollResults);
+    $("poll-results-backdrop").addEventListener("click", (event) => {
+      if (event.target === $("poll-results-backdrop")) closePollResults();
     });
     $("create-launch").addEventListener("click", () => openLaunchEditor());
     $("close-launch-editor").addEventListener("click", closeLaunchEditor);

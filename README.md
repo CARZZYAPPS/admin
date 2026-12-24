@@ -23,6 +23,16 @@ A static Firebase Authentication and Cloud Firestore workspace for browsing Carz
    - The player's entry on each `leaderboards/*` document is renamed / re-pictured in place.
    - Setup: in the Firebase console → `carzzy-apps` → Project settings → Service accounts, generate a private key and add the whole JSON as the GitHub repository secret `GAME_FIREBASE_SERVICE_ACCOUNT`; the deploy workflow copies it into the Worker. Uploads also need the Cloudinary secrets below.
 
+## Polls
+
+The **Polls** workspace creates polls from a template (multiple choice, select all, yes or no, this or that, reaction, star rating, 0 to 10 scale, written answer) and shows their results.
+
+- Polls are in `polls/{id}` in `ca-feedback-89122`, with one document per answer in `polls/{id}/votes`. An answer holds only the choice (or text) and the time; `firestore.rules` rejects anything else, and only admins can read answers.
+- An open poll pops up on www.carzzyapps.com through `poll-popup.js` in the main site repo, which decides who sees it: visitors who haven't answered it in this browser and whose first visit was at least a day ago. Closing it hides it for a day.
+- Visitors answer without signing in. Every signed-in account in this project is an admin, so never add visitor sign-in here (including anonymous sign-in).
+- "One answer each" is remembered in the visitor's browser, so someone who clears their site data or uses another device can answer again.
+- A poll's template and answers are locked once it has been opened. Closing keeps the results; deleting removes them.
+
 ## Deleting submissions
 
 Open a Feedback or Contact Form submission and choose **Delete submission**. Contact messages can carry up to 5 attachments (images or videos) that the contact page uploaded to Cloudinary (tagged `contact-us`); they're stored in the `images` field, shown in the details and deleted with the message.
