@@ -33,6 +33,7 @@ The **Polls** workspace creates polls from a template (multiple choice, select a
 - Visitors answer without signing in. Every signed-in account in this project is an admin, so never add visitor sign-in here (including anonymous sign-in).
 - "One answer each" is remembered in the visitor's browser, so someone who clears their site data or uses another device can answer again.
 - A poll's template and answers are locked once it has been opened. Closing keeps the results; deleting removes them.
+- **View results** lists who answered each question, with a button to delete a single answer (for example, when someone asks for theirs to be removed).
 
 ## Deleting submissions
 

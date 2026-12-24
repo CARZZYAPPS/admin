@@ -352,8 +352,9 @@
     .poll-bar { height: 14px; border-radius: 0 4px 4px 0; background: var(--teal); }
     .poll-answers { margin: 0; padding: 0; list-style: none; }
     .poll-answers-title { margin: 20px 0 8px; color: var(--muted); font-size: 11px; font-weight: 700; }
-    .poll-answers .poll-who { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 11px; }
-    .poll-answers .poll-who strong { color: var(--text); }
+    .poll-answers .poll-who { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 11px; }
+    .poll-answers .poll-who strong { flex: 1; min-width: 0; color: var(--text); }
+    .poll-answers .row-trash { flex: none; opacity: 1; }
     .poll-answers li { padding: 11px 0; border-top: 1px solid #222a27; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
     .spinner { width: 15px; height: 15px; border: 2px solid #42504a; border-top-color: var(--teal); border-radius: 50%; animation: spin .7s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
@@ -2685,6 +2686,33 @@
       $("poll-results-backdrop").classList.add("hidden");
     }
 
+    async function deletePollAnswer(button) {
+      const { deleteVote: path, voteName: name } = button.dataset;
+      const several = questionsOf(resultsPoll.data).length > 1;
+      if (!await confirmDelete({
+        title: "Delete answer?",
+        message: `${name ? `The answer from ${name}` : "This answer"} will be deleted and taken out of the results.${several ? " Answers to the poll’s other questions stay." : ""}`
+      })) return;
+      button.disabled = true;
+      const body = $("poll-results-body");
+      try {
+        await deleteDoc(doc(db, path));
+        const scroll = body.scrollTop;
+        await loadPollResults();
+        body.scrollTop = scroll;
+        $("refresh-poll-results").focus({ preventScroll: true });
+        loadPolls();
+      } catch (error) {
+        console.error("Unable to delete poll answer.", error);
+        button.disabled = false;
+        const message = document.createElement("p");
+        message.className = "login-error";
+        message.setAttribute("role", "alert");
+        message.textContent = pollErrorText(error, "This answer could not be deleted. Check your connection and try again.");
+        button.closest("li").append(message);
+      }
+    }
+
     async function loadPollResults() {
       const poll = resultsPoll;
       if (!poll) return;
@@ -2714,7 +2742,9 @@
       return `${total > snapshot.size ? `<p class="form-hint">Showing the newest ${snapshot.size}.</p>` : ""}
         <ul class="poll-answers">${snapshot.docs.map((vote) => {
           const data = vote.data();
-          return `<li><div class="poll-who"><strong>${escapeHtml(data.name || "Name not saved")}</strong><span>${escapeHtml(formatDateTime(submissionDate(data)))}</span></div>${escapeHtml(answerOf(data))}</li>`;
+          const name = data.name || "Name not saved";
+          return `<li><div class="poll-who"><strong>${escapeHtml(name)}</strong><span>${escapeHtml(formatDateTime(submissionDate(data)))}</span>
+            <button class="row-trash" type="button" data-delete-vote="${escapeHtml(vote.ref.path)}" data-vote-name="${escapeHtml(data.name || "")}" aria-label="Delete answer from ${escapeHtml(name)}" title="Delete answer">${TRASH_ICON}</button></div>${escapeHtml(answerOf(data))}</li>`;
         }).join("")}</ul>`;
     }
 
@@ -3427,6 +3457,10 @@
     });
     $("close-poll-results").addEventListener("click", closePollResults);
     $("refresh-poll-results").addEventListener("click", loadPollResults);
+    $("poll-results-body").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-delete-vote]");
+      if (button) deletePollAnswer(button);
+    });
     $("poll-results-backdrop").addEventListener("click", (event) => {
       if (event.target === $("poll-results-backdrop")) closePollResults();
     });
