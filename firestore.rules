@@ -87,6 +87,38 @@ service cloud.firestore {
       allow delete: if request.auth != null;
     }
 
+    // Popups on the www.carzzyapps.com home page (announcement-popup.js in the
+    // main site repo). Visitors can read published ones only.
+    match /announcements/{announcementId} {
+      function validAnnouncement(data) {
+        let fields = ['title', 'text', 'layout', 'titleSize', 'textSize', 'align', 'accent',
+          'buttonText', 'buttonUrl', 'status', 'createdAt', 'updatedAt'];
+        return data.keys().hasOnly(fields)
+          && data.keys().hasAll(fields)
+          && data.title is string && data.title.size() > 0 && data.title.size() <= 100
+          && data.text is string && data.text.size() <= 1000
+          && data.layout in ['center', 'full', 'banner', 'corner']
+          && data.titleSize is int && data.titleSize >= 16 && data.titleSize <= 64
+          && data.textSize is int && data.textSize >= 12 && data.textSize <= 32
+          && data.align in ['left', 'center']
+          && data.accent in ['teal', 'blue', 'violet', 'amber']
+          && data.buttonText is string && data.buttonText.size() <= 40
+          && data.buttonUrl is string && data.buttonUrl.size() <= 2048
+          && data.status in ['draft', 'published']
+          && data.createdAt is timestamp
+          && data.updatedAt == request.time;
+      }
+
+      allow read: if request.auth != null || resource.data.status == 'published';
+      allow create: if request.auth != null
+        && validAnnouncement(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if request.auth != null
+        && validAnnouncement(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if request.auth != null;
+    }
+
     // Polls made in admin.carzzyapps.com and answered in the popup on
     // www.carzzyapps.com (poll-popup.js in the main site repo). Visitors answer
     // without signing in: any signed-in account in this project is an admin,

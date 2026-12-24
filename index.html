@@ -356,6 +356,31 @@
     .poll-answers .poll-who strong { flex: 1; min-width: 0; color: var(--text); }
     .poll-answers .row-trash { flex: none; opacity: 1; }
     .poll-answers li { padding: 11px 0; border-top: 1px solid #222a27; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .ann-layouts { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); margin-bottom: 15px; }
+    .ann-size { display: flex; align-items: center; gap: 12px; }
+    .launch-form-grid .ann-size input { flex: 1; min-width: 0; min-height: 0; height: 24px; padding: 0; border: 0; background: none; accent-color: var(--teal); }
+    .ann-size output { width: 44px; color: var(--text); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+    .ann-stage { position: relative; height: 380px; overflow: hidden; border: 1px solid #303a36; border-radius: 10px; background: #1a201e; }
+    /* The announcement itself: keep in step with announcement-popup.js in the main site repo. */
+    .ann-stage .ap-wrap { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 55%); }
+    .ann-stage .ap-wrap.ap-corner { inset: auto auto 0 0; background: none; }
+    .ann-stage .ap-wrap.ap-banner { inset: auto 0 0; padding: 0; background: none; }
+    .ann-stage .ap-wrap.ap-full { padding: 0; }
+    .ap-card { position: relative; width: min(460px, 100%); max-height: 348px; overflow: auto; padding: 30px 28px 26px; border: 1px solid var(--ap); border-radius: 16px; background: #0d1110; color: #edf2ef; font-family: 'Segoe UI', system-ui, sans-serif; }
+    .ap-corner .ap-card { width: 340px; max-width: 100%; padding: 22px 20px 20px; }
+    .ap-banner .ap-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 22px; width: 100%; padding: 16px 56px 16px 22px; border-width: 1px 0 0; border-radius: 0; }
+    .ap-full .ap-card { display: flex; flex-direction: column; justify-content: center; width: 100%; height: 100%; max-height: none; padding: 40px max(24px, calc(50% - 340px)); border: 0; border-radius: 0; }
+    .ap-title { margin: 0; padding-right: 26px; color: var(--ap); font-weight: 700; font-family: inherit; line-height: 1.2; letter-spacing: normal; overflow-wrap: anywhere; }
+    .ap-text { margin: 10px 0 0; color: #d3dbd7; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .ap-link { display: inline-block; margin-top: 20px; padding: 11px 22px; border-radius: 999px; background: var(--ap); color: #07110f; font-size: 15px; font-weight: 700; text-decoration: none; }
+    .ap-centered { text-align: center; }
+    .ap-centered .ap-title { padding: 0 26px; }
+    .ap-full .ap-card > div, .ap-card > div { min-width: 0; }
+    .ap-banner .ap-copy { flex: 0 1 auto; max-width: 760px; }
+    .ap-banner .ap-title { padding: 0; }
+    .ap-banner .ap-text { margin-top: 4px; }
+    .ap-banner .ap-link { margin-top: 0; }
+    .ap-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 36px; height: 36px; color: #a9b4af; font-size: 18px; }
     .spinner { width: 15px; height: 15px; border: 2px solid #42504a; border-top-color: var(--teal); border-radius: 50%; animation: spin .7s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
     @media (max-width: 850px) {
@@ -486,6 +511,10 @@
         <button id="nav-polls" class="nav-item" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
           Polls
+        </button>
+        <button id="nav-announcements" class="nav-item" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l9 5V5l-9 5ZM19 9.5a4 4 0 0 1 0 5M8 14.5V20h3v-4"/></svg>
+          Announcements
         </button>
         <button id="nav-rhythm-runner" class="nav-item" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 18h3l3-12 4 12 3-8 2 4h2"/></svg>
@@ -654,6 +683,24 @@
         </div>
         <div id="poll-list" class="launch-grid">
           <div class="launch-empty"><div><span class="spinner" aria-label="Loading polls"></span><p class="empty-copy">Loading polls…</p></div></div>
+        </div>
+      </section>
+      <section id="announcements-workspace" class="content workspace-view hidden" aria-labelledby="announcements-title">
+        <div id="announcement-error" class="notice error launch-notice hidden" role="alert"></div>
+        <div id="announcement-message" class="notice launch-notice hidden" role="status"></div>
+        <section class="page-heading">
+          <div>
+            <div class="eyebrow">Audience</div>
+            <h1 id="announcements-title">Announcements</h1>
+            <p class="subtitle">Published announcements pop up on the carzzyapps.com home page until each visitor closes them.</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:9px">
+            <button id="refresh-announcements" class="icon-button" type="button" aria-label="Refresh announcements" title="Refresh announcements"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 17.5 6L20 12M4 12l2.5 6A7 7 0 0 0 18.4 15"/></svg></button>
+            <button id="create-announcement" class="launch-primary" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> New announcement</button>
+          </div>
+        </section>
+        <div id="announcement-list" class="launch-grid">
+          <div class="launch-empty"><div><span class="spinner" aria-label="Loading announcements"></span><p class="empty-copy">Loading announcements…</p></div></div>
         </div>
       </section>
       <section id="rhythm-runner-workspace" class="content workspace-view hidden" aria-labelledby="rhythm-runner-title">
@@ -1005,6 +1052,71 @@
     </form>
   </div>
 
+  <div id="announcement-editor-backdrop" class="modal-backdrop hidden" role="presentation">
+    <form id="announcement-form" class="detail-modal launch-modal" role="dialog" aria-modal="true" aria-labelledby="announcement-form-title" novalidate>
+      <div class="modal-head">
+        <div><h2 id="announcement-form-title">New announcement</h2><p>Write it, pick a layout and set the text sizes.</p></div>
+        <button id="close-announcement-editor" class="icon-button" type="button" aria-label="Close announcement editor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div id="announcement-layouts" class="poll-templates ann-layouts" role="group" aria-label="Layout"></div>
+        <div class="launch-form-grid">
+          <div class="field full">
+            <label for="announcement-title">Title</label>
+            <input id="announcement-title" type="text" maxlength="100" placeholder="e.g. Football is here">
+          </div>
+          <div class="field full">
+            <label for="announcement-text">Message <span class="form-hint">(optional)</span></label>
+            <textarea id="announcement-text" maxlength="1000" placeholder="What would you like visitors to know?"></textarea>
+          </div>
+          <div class="field">
+            <label for="announcement-title-size">Title size</label>
+            <div class="ann-size"><input id="announcement-title-size" type="range" min="16" max="64"><output for="announcement-title-size"></output></div>
+          </div>
+          <div class="field">
+            <label for="announcement-text-size">Message size</label>
+            <div class="ann-size"><input id="announcement-text-size" type="range" min="12" max="32"><output for="announcement-text-size"></output></div>
+          </div>
+          <div class="field">
+            <label for="announcement-align">Text alignment</label>
+            <select id="announcement-align"><option value="left">Left</option><option value="center">Centered</option></select>
+          </div>
+          <div class="field">
+            <label for="announcement-accent">Color</label>
+            <select id="announcement-accent">
+              <option value="teal">Carzzy teal</option><option value="blue">Electric blue</option>
+              <option value="violet">Arcade violet</option><option value="amber">Launch amber</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="announcement-button-text">Button text <span class="form-hint">(optional)</span></label>
+            <input id="announcement-button-text" type="text" maxlength="40" placeholder="e.g. Play now">
+          </div>
+          <div class="field">
+            <label for="announcement-button-url">Button link</label>
+            <input id="announcement-button-url" type="text" maxlength="2048" placeholder="/football/ or https://…" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field full">
+            <label id="announcement-preview-label">Preview</label>
+            <div id="announcement-preview" class="ann-stage" role="group" aria-labelledby="announcement-preview-label"></div>
+          </div>
+          <div class="field full">
+            <label for="announcement-status">Visibility</label>
+            <select id="announcement-status"><option value="draft">Save as draft</option><option value="published">Publish on the home page</option></select>
+          </div>
+        </div>
+        <p id="announcement-form-error" class="launch-form-message" role="alert"></p>
+        <div class="launch-form-actions">
+          <span class="form-hint">People who already closed it won’t see later edits.</span>
+          <div>
+            <button id="cancel-announcement-editor" class="text-button" type="button">Cancel</button>
+            <button id="save-announcement" class="launch-primary" type="submit">Save announcement</button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+
   <div id="poll-editor-backdrop" class="modal-backdrop hidden" role="presentation">
     <form id="poll-form" class="detail-modal launch-modal" role="dialog" aria-modal="true" aria-labelledby="poll-form-title">
       <div class="modal-head">
@@ -1096,6 +1208,13 @@
     const CUSTOM_TABS_STORAGE_KEY = "carzzyapps-admin-custom-tabs";
     const LAUNCH_COLLECTION = "launchCountdowns";
     const MAIN_SITE_API = "https://www.carzzyapps.com";
+    const ANNOUNCEMENT_COLLECTION = "announcements";
+    const ANNOUNCEMENT_LAYOUTS = {
+      center: { name: "Center card", hint: "A box in the middle of the page.", icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8v6H8z" fill="currentColor"/>' },
+      full: { name: "Full screen", hint: "Fills the page. Best for big news.", icon: '<rect x="3" y="4" width="18" height="16" rx="2" fill="currentColor"/>' },
+      banner: { name: "Bottom banner", hint: "A strip along the bottom.", icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="currentColor"/>' },
+      corner: { name: "Corner card", hint: "A small box at the bottom left.", icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M5 12h8v6H5z" fill="currentColor"/>' }
+    };
     const POLL_COLLECTION = "polls";
     const pollIcon = (paths) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
     // type is how the poll is answered (poll-popup.js in the main site repo
@@ -1170,6 +1289,11 @@
     let editingLaunchId = null;
     let launchLoadSequence = 0;
     let launchMessageTimer;
+    let announcements = [];
+    let announcementLoadSequence = 0;
+    let announcementMessageTimer;
+    let editingAnnouncement = null;
+    let announcementLayout = "center";
     let polls = [];
     let pollFilter = "all";
     let pollLoadSequence = 0;
@@ -1424,13 +1548,17 @@
       const xp = section === "xp";
       const users = section === "users";
       const pollsView = section === "polls";
-      const submissionsView = !launches && !rhythmRunner && !xp && !users && !pollsView;
-      activeWorkspace = pollsView ? "polls" : users ? "users" : xp ? "xp" : rhythmRunner ? "rhythm-runner" : launches ? "launches" : "submissions";
+      const announcementsView = section === "announcements";
+      const submissionsView = !launches && !rhythmRunner && !xp && !users && !pollsView && !announcementsView;
+      activeWorkspace = announcementsView ? "announcements" : pollsView ? "polls" : users ? "users" : xp ? "xp" : rhythmRunner ? "rhythm-runner" : launches ? "launches" : "submissions";
       $("submissions-workspace").classList.toggle("hidden", !submissionsView);
       $("launches-workspace").classList.toggle("hidden", !launches);
       $("rhythm-runner-workspace").classList.toggle("hidden", !rhythmRunner);
       $("xp-workspace").classList.toggle("hidden", !xp);
       $("users-workspace").classList.toggle("hidden", !users);
+      $("announcements-workspace").classList.toggle("hidden", !announcementsView);
+      $("nav-announcements").classList.toggle("active", announcementsView);
+      $("nav-announcements").toggleAttribute("aria-current", announcementsView);
       $("polls-workspace").classList.toggle("hidden", !pollsView);
       $("nav-polls").classList.toggle("active", pollsView);
       $("nav-polls").toggleAttribute("aria-current", pollsView);
@@ -1444,9 +1572,10 @@
       $("nav-rhythm-runner").toggleAttribute("aria-current", rhythmRunner);
       $("nav-xp").toggleAttribute("aria-current", xp);
       $("nav-users").toggleAttribute("aria-current", users);
-      $("workspace-name").textContent = pollsView ? "Polls" : users ? "Users" : xp ? "Carzzy XP" : rhythmRunner ? "Rhythm Runner leaderboard" : launches ? "Launch countdowns" : "Submissions";
+      $("workspace-name").textContent = announcementsView ? "Announcements" : pollsView ? "Polls" : users ? "Users" : xp ? "Carzzy XP" : rhythmRunner ? "Rhythm Runner leaderboard" : launches ? "Launch countdowns" : "Submissions";
       $("refresh").classList.toggle("hidden", !submissionsView);
       $("refresh-label").classList.toggle("hidden", !submissionsView);
+      if (announcementsView) loadAnnouncements();
       if (pollsView) loadPolls();
       if (rhythmRunner && gameAuthorized) loadRhythmRunnerScores();
       if (xp && gameAuthorized) loadXpPlayers();
@@ -2350,6 +2479,199 @@
       }
     }
 
+    // ---------- Announcements ----------
+    // announcements/{id}, shown by announcement-popup.js in the main site repo.
+
+    function showAnnouncementError(message) {
+      $("announcement-error").textContent = message;
+      $("announcement-error").classList.toggle("hidden", !message);
+    }
+
+    function announcementErrorText(error, fallback) {
+      return error.code === "permission-denied"
+        ? "Firestore rules do not allow this. Deploy the announcements rules in firestore.rules, then try again."
+        : fallback;
+    }
+
+    function showAnnouncementMessage(message) {
+      $("announcement-message").textContent = message;
+      $("announcement-message").classList.remove("hidden");
+      window.clearTimeout(announcementMessageTimer);
+      announcementMessageTimer = window.setTimeout(() => $("announcement-message").classList.add("hidden"), 4500);
+    }
+
+    async function loadAnnouncements() {
+      const sequence = ++announcementLoadSequence;
+      showAnnouncementError("");
+      try {
+        const snapshot = await getDocs(query(collection(db, ANNOUNCEMENT_COLLECTION), orderBy("createdAt", "desc"), limit(100)));
+        if (sequence !== announcementLoadSequence) return;
+        announcements = snapshot.docs.map((document) => ({ id: document.id, data: document.data() }));
+        renderAnnouncements();
+      } catch (error) {
+        console.error("Unable to load announcements.", error);
+        if (sequence !== announcementLoadSequence) return;
+        showAnnouncementError(announcementErrorText(error, "Announcements could not be loaded. Check your connection, then refresh."));
+        $("announcement-list").innerHTML = '<div class="launch-empty"><p class="empty-copy">The announcement list could not be loaded.</p></div>';
+      }
+    }
+
+    function renderAnnouncements() {
+      $("announcement-list").innerHTML = announcements.map(({ id, data }) => {
+        const published = data.status === "published";
+        const action = (name, label, extra = "") => `<button class="launch-action ${extra}" type="button" data-announcement-action="${name}" data-announcement-id="${escapeHtml(id)}">${label}</button>`;
+        return `<article class="launch-card" style="--launch-accent:${LAUNCH_ACCENTS[data.accent] || LAUNCH_ACCENTS.teal}">
+          <div class="launch-card-top">
+            <div class="launch-card-topline">
+              <span class="launch-category">${escapeHtml(ANNOUNCEMENT_LAYOUTS[data.layout]?.name || "Announcement")}</span>
+              <span class="launch-status ${published ? "published" : ""}">${published ? "Published" : "Draft"}</span>
+            </div>
+            <h3>${escapeHtml(data.title)}</h3>
+            <p class="poll-card-options">${escapeHtml(data.text.length > 140 ? `${data.text.slice(0, 140)}…` : data.text)}</p>
+          </div>
+          <div class="launch-card-body">
+            <div class="launch-date">Created ${escapeHtml(formatDate(submissionDate(data)))}</div>
+            <div class="launch-card-actions">
+              ${action("edit", "Edit")}
+              ${action("toggle", published ? "Unpublish" : "Publish")}
+              ${action("delete", "Delete", "danger")}
+            </div>
+          </div>
+        </article>`;
+      }).join("") || '<div class="launch-empty"><div><h3>No announcements yet</h3><p>Write one and preview it here before you publish.</p></div></div>';
+    }
+
+    function readAnnouncementForm() {
+      return {
+        title: $("announcement-title").value.trim(),
+        text: $("announcement-text").value.trim(),
+        layout: announcementLayout,
+        titleSize: Number($("announcement-title-size").value),
+        textSize: Number($("announcement-text-size").value),
+        align: $("announcement-align").value,
+        accent: $("announcement-accent").value,
+        buttonText: $("announcement-button-text").value.trim(),
+        buttonUrl: $("announcement-button-url").value.trim(),
+        status: $("announcement-status").value
+      };
+    }
+
+    function updateAnnouncementPreview() {
+      const data = readAnnouncementForm();
+      for (const id of ["announcement-title-size", "announcement-text-size"]) $(id).nextElementSibling.textContent = `${$(id).value} px`;
+      $("announcement-preview").innerHTML = `<div class="ap-wrap ap-${data.layout}" style="--ap:${LAUNCH_ACCENTS[data.accent]}">
+        <div class="ap-card ${data.align === "center" ? "ap-centered" : ""}">
+          <div class="ap-copy">
+            <div class="ap-title" style="font-size:${data.titleSize}px">${escapeHtml(data.title || "Your title")}</div>
+            ${data.text ? `<p class="ap-text" style="font-size:${data.textSize}px">${escapeHtml(data.text)}</p>` : ""}
+          </div>
+          ${data.buttonText ? `<div><span class="ap-link">${escapeHtml(data.buttonText)}</span></div>` : ""}
+          <span class="ap-close" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></span>
+        </div>
+      </div>`;
+    }
+
+    function chooseAnnouncementLayout(key) {
+      announcementLayout = ANNOUNCEMENT_LAYOUTS[key] ? key : "center";
+      $("announcement-layouts").innerHTML = Object.entries(ANNOUNCEMENT_LAYOUTS).map(([id, layout]) =>
+        `<button class="poll-template" type="button" data-announcement-layout="${id}" aria-pressed="${id === announcementLayout}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">${layout.icon}</svg><strong>${layout.name}</strong><span>${layout.hint}</span>
+        </button>`).join("");
+      updateAnnouncementPreview();
+    }
+
+    function openAnnouncementEditor(announcement = null) {
+      editingAnnouncement = announcement;
+      const data = announcement?.data || {};
+      $("announcement-form-title").textContent = announcement ? "Edit announcement" : "New announcement";
+      $("announcement-form-error").textContent = "";
+      $("announcement-title").value = data.title || "";
+      $("announcement-text").value = data.text || "";
+      $("announcement-title-size").value = data.titleSize || 26;
+      $("announcement-text-size").value = data.textSize || 16;
+      $("announcement-align").value = data.align || "left";
+      $("announcement-accent").value = data.accent || "teal";
+      $("announcement-button-text").value = data.buttonText || "";
+      $("announcement-button-url").value = data.buttonUrl || "";
+      $("announcement-status").value = data.status || "draft";
+      chooseAnnouncementLayout(data.layout);
+      $("announcement-editor-backdrop").classList.remove("hidden");
+      $("announcement-title").focus();
+    }
+
+    function closeAnnouncementEditor() {
+      $("announcement-editor-backdrop").classList.add("hidden");
+      editingAnnouncement = null;
+    }
+
+    // A page on the site ("/football/") or a full http(s) link; "" if neither.
+    function announcementLink(value) {
+      if (/^\/(?![\/\\])/.test(value)) return value;
+      try {
+        const url = new URL(value);
+        return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
+      } catch (error) { return ""; }
+    }
+
+    async function saveAnnouncement(event) {
+      event.preventDefault();
+      const fail = (message, id) => {
+        $("announcement-form-error").textContent = message;
+        if (id) $(id).focus();
+      };
+      const data = readAnnouncementForm();
+      if (!data.title) return fail("Add a title.", "announcement-title");
+      if (data.buttonText && !data.buttonUrl) return fail("Add a link for the button.", "announcement-button-url");
+      if (data.buttonUrl && !data.buttonText) return fail("Add the button’s text, or clear its link.", "announcement-button-text");
+      if (data.buttonUrl) {
+        data.buttonUrl = announcementLink(data.buttonUrl);
+        if (!data.buttonUrl) return fail("Use a page on the site, like /football/, or a full https:// link.", "announcement-button-url");
+      }
+      const button = $("save-announcement");
+      button.disabled = true;
+      button.textContent = "Saving…";
+      fail("");
+      try {
+        data.updatedAt = serverTimestamp();
+        if (editingAnnouncement) await updateDoc(doc(db, ANNOUNCEMENT_COLLECTION, editingAnnouncement.id), data);
+        else await addDoc(collection(db, ANNOUNCEMENT_COLLECTION), { ...data, createdAt: serverTimestamp() });
+        closeAnnouncementEditor();
+        await loadAnnouncements();
+        showAnnouncementMessage(data.status === "published" ? "Announcement saved and published." : "Announcement saved as a draft.");
+      } catch (error) {
+        console.error("Unable to save announcement.", error);
+        fail(announcementErrorText(error, "This announcement could not be saved. Check your connection and try again."));
+      } finally {
+        button.disabled = false;
+        button.textContent = "Save announcement";
+      }
+    }
+
+    async function handleAnnouncementAction(event) {
+      const button = event.target.closest("[data-announcement-action]");
+      const announcement = button && announcements.find(({ id }) => id === button.dataset.announcementId);
+      if (!announcement) return;
+      const action = button.dataset.announcementAction;
+      if (action === "edit") return openAnnouncementEditor(announcement);
+      if (action === "delete" && !await confirmDelete({
+        title: "Delete announcement?",
+        message: `“${announcement.data.title}” will be deleted and stop showing on the site.`
+      })) return;
+      button.disabled = true;
+      const reference = doc(db, ANNOUNCEMENT_COLLECTION, announcement.id);
+      const status = announcement.data.status === "published" ? "draft" : "published";
+      try {
+        if (action === "delete") await deleteDoc(reference);
+        else await updateDoc(reference, { status, updatedAt: serverTimestamp() });
+        await loadAnnouncements();
+        showAnnouncementMessage(action === "delete" ? "Announcement deleted." : status === "published" ? "Announcement published." : "Announcement moved to drafts.");
+      } catch (error) {
+        console.error("Unable to update announcement.", error);
+        button.disabled = false;
+        showAnnouncementError(announcementErrorText(error, "This announcement could not be updated. Check your connection and try again."));
+      }
+    }
+
     // ---------- Polls ----------
     // polls/{id} holds the question; polls/{id}/votes/{random id} holds one
     // answer each ({ name, choices, createdAt } or { name, text, createdAt }).
@@ -3242,6 +3564,7 @@
     $("nav-submissions").addEventListener("click", () => showWorkspace("submissions"));
     $("nav-launches").addEventListener("click", () => showWorkspace("launches"));
     $("nav-polls").addEventListener("click", () => showWorkspace("polls"));
+    $("nav-announcements").addEventListener("click", () => showWorkspace("announcements"));
     $("nav-rhythm-runner").addEventListener("click", () => showWorkspace("rhythm-runner"));
     $("nav-xp").addEventListener("click", () => showWorkspace("xp"));
     $("nav-users").addEventListener("click", () => showWorkspace("users"));
@@ -3408,11 +3731,25 @@
       if (event.key === "Escape") $("detail-backdrop").classList.add("hidden");
       if (event.key === "Escape") $("add-tab-backdrop").classList.add("hidden");
       if (event.key === "Escape") closeLaunchEditor();
+      if (event.key === "Escape") closeAnnouncementEditor();
       if (event.key === "Escape") closePollEditor();
       if (event.key === "Escape") closePollResults();
       if (event.key === "Escape") closeXpEditor();
       if (event.key === "Escape" && $("confirm-backdrop").classList.contains("hidden")) closeUserEditor();
     });
+    $("create-announcement").addEventListener("click", () => openAnnouncementEditor());
+    $("refresh-announcements").addEventListener("click", loadAnnouncements);
+    $("announcement-list").addEventListener("click", handleAnnouncementAction);
+    $("announcement-form").addEventListener("submit", saveAnnouncement);
+    $("announcement-form").addEventListener("input", updateAnnouncementPreview);
+    $("announcement-layouts").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-announcement-layout]");
+      if (!button) return;
+      chooseAnnouncementLayout(button.dataset.announcementLayout);
+      $("announcement-layouts").querySelector('[aria-pressed="true"]').focus();
+    });
+    $("close-announcement-editor").addEventListener("click", closeAnnouncementEditor);
+    $("cancel-announcement-editor").addEventListener("click", closeAnnouncementEditor);
     $("create-poll").addEventListener("click", () => openPollEditor());
     $("refresh-polls").addEventListener("click", loadPolls);
     $("poll-list").addEventListener("click", handlePollAction);

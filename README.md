@@ -23,6 +23,10 @@ A static Firebase Authentication and Cloud Firestore workspace for browsing Carz
    - The player's entry on each `leaderboards/*` document is renamed / re-pictured in place.
    - Setup: in the Firebase console → `carzzy-apps` → Project settings → Service accounts, generate a private key and add the whole JSON as the GitHub repository secret `GAME_FIREBASE_SERVICE_ACCOUNT`; the deploy workflow copies it into the Worker. Uploads also need the Cloudinary secrets below.
 
+## Announcements
+
+The **Announcements** workspace writes popups for the www.carzzyapps.com home page: a layout (center card, full screen, bottom banner, corner card), title and message sizes, alignment, color and an optional button, with a live preview. They're in `announcements/{id}` in `ca-feedback-89122` and shown by `announcement-popup.js` in the main site repo, newest first, one per page load, until the visitor closes them. The preview's `.ap-*` styles in `index.html` mirror that script's, so change both together.
+
 ## Polls
 
 The **Polls** workspace creates polls from a template (multiple choice, select all, yes or no, this or that, reaction, star rating, 0 to 10 scale, written answer) and shows their results.
