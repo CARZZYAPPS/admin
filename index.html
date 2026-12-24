@@ -332,6 +332,10 @@
     .poll-template svg { width: 18px; height: 18px; color: var(--teal); }
     .poll-template strong { font-size: 11px; }
     .poll-template span { color: var(--muted); font-size: 10px; line-height: 1.45; }
+    .poll-questions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 14px; }
+    .poll-question-foot { display: flex; justify-content: flex-end; }
+    .poll-result + .poll-result { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
+    .poll-result h3 { margin: 0 0 14px; font: 700 14px Manrope, sans-serif; overflow-wrap: anywhere; }
     .poll-option-row { display: flex; gap: 7px; margin-bottom: 7px; }
     .poll-option-row input { flex: 1; min-width: 0; }
     .poll-option-row .icon-button { flex: 0 0 40px; height: 40px; }
@@ -1004,14 +1008,15 @@
         <button id="close-poll-editor" class="icon-button" type="button" aria-label="Close poll editor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button>
       </div>
       <div class="modal-body">
-        <p id="poll-locked" class="notice hidden">This poll has already been opened, so its template and answers are locked to keep the results accurate. You can still fix the wording of the question.</p>
-        <div id="poll-templates" class="poll-templates" role="group" aria-label="Poll template"></div>
+        <p id="poll-locked" class="notice hidden">This poll has already been opened, so its questions and answers are locked to keep the results accurate. You can still fix the wording of a question.</p>
+        <div id="poll-questions" class="poll-questions" role="group" aria-label="Questions in this poll"></div>
+        <div id="poll-templates" class="poll-templates" role="group" aria-label="Question template"></div>
         <div class="launch-form-grid">
           <div class="field full">
             <label for="poll-question">Question</label>
-            <input id="poll-question" type="text" maxlength="160" required>
+            <input id="poll-question" type="text" maxlength="160">
           </div>
-          <div class="field full">
+          <div id="poll-description-field" class="field full">
             <label for="poll-description">Extra details <span class="form-hint">(optional)</span></label>
             <input id="poll-description" type="text" maxlength="300" placeholder="A little context shown under the question">
           </div>
@@ -1020,6 +1025,7 @@
             <div id="poll-options" role="group" aria-labelledby="poll-options-label"></div>
             <button id="poll-add-option" class="text-button" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Add answer</button>
             <p id="poll-options-hint" class="form-hint"></p>
+            <div class="poll-question-foot"><button id="poll-remove-question" class="danger-button" type="button">Remove this question</button></div>
           </div>
           <div class="field full">
             <label for="poll-status">Visibility</label>
@@ -1121,6 +1127,7 @@
         icon: pollIcon('<path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9h8M8 12h5"/>') }
     };
     const POLL_MAX_OPTIONS = 10;
+    const POLL_MAX_QUESTIONS = 10;
     const POLL_STATUS_NAMES = { draft: "Draft", open: "Open", closed: "Closed" };
     const PUBLIC_LAUNCH_URL = "https://www.carzzyapps.com/launch-countdowns/";
     const LAUNCH_ACCENTS = {
@@ -1166,6 +1173,9 @@
     let pollMessageTimer;
     let editingPoll = null;
     let pollTemplate = "multiple-choice";
+    // Every question in the editor; the fields on screen are pollQuestions[pollQuestionIndex].
+    let pollQuestions = [];
+    let pollQuestionIndex = 0;
     let resultsPoll = null;
     let resultsSequence = 0;
     let activeWorkspace = "submissions";
@@ -2341,8 +2351,18 @@
     // polls/{id} holds the question; polls/{id}/votes/{random id} holds one
     // answer each ({ choices, createdAt } or { text, createdAt }) with nothing
     // about who sent it. Visitors answer without signing in.
+    // A poll's first question is in its own fields. Extra questions are in
+    // "more" ([{ template, type, options }]) with their wording in
+    // "moreQuestions", kept apart so firestore.rules can lock one and not the
+    // other. Their answers are in polls/{id}/questions/{1, 2, …}/votes.
 
-    const pollVotes = (id) => collection(db, POLL_COLLECTION, id, "votes");
+    const pollVotes = (id, index = 0) => index
+      ? collection(db, POLL_COLLECTION, id, "questions", String(index), "votes")
+      : collection(db, POLL_COLLECTION, id, "votes");
+    const questionsOf = (data) => [
+      { template: data.template, type: data.type, question: data.question, options: data.options || [] },
+      ...(data.more || []).map((extra, index) => ({ ...extra, question: data.moreQuestions?.[index] || "" }))
+    ];
     const plural = (count, word) => `${count.toLocaleString()} ${word}${count === 1 ? "" : "s"}`;
 
     function showPollError(message) {
@@ -2397,11 +2417,13 @@
         const template = POLL_TEMPLATES[data.template];
         const status = POLL_STATUS_NAMES[data.status] ? data.status : "draft";
         const action = (name, label, extra = "") => `<button class="launch-action ${extra}" type="button" data-poll-action="${name}" data-poll-id="${escapeHtml(id)}">${label}</button>`;
-        const summary = template?.fixed ? template.hint : (data.options || []).join(" · ");
+        const questions = questionsOf(data);
+        const summary = questions.length > 1 ? `Then: ${questions.slice(1).map(({ question }) => question).join(" · ")}`
+          : template?.fixed ? template.hint : (data.options || []).join(" · ");
         return `<article class="launch-card">
           <div class="launch-card-top">
             <div class="launch-card-topline">
-              <span class="launch-category">${escapeHtml(template?.name || "Poll")}</span>
+              <span class="launch-category">${escapeHtml(questions.length > 1 ? plural(questions.length, "question") : template?.name || "Poll")}</span>
               <span class="launch-status ${status === "open" ? "published" : status}">${POLL_STATUS_NAMES[status]}</span>
             </div>
             <h3>${escapeHtml(data.question || "Untitled poll")}</h3>
@@ -2467,6 +2489,45 @@
       $("poll-question").placeholder = `e.g. ${POLL_TEMPLATES[pollTemplate].question}`;
     }
 
+    const pollLocked = () => !!editingPoll && editingPoll.data.status !== "draft";
+
+    function renderPollQuestionTabs() {
+      const locked = pollLocked();
+      const count = pollQuestions.length;
+      $("poll-questions").innerHTML = pollQuestions.map((_, index) =>
+        `<button class="launch-filter" type="button" data-poll-question="${index}" aria-pressed="${index === pollQuestionIndex}">Question ${index + 1}</button>`
+      ).join("") + (locked || count >= POLL_MAX_QUESTIONS ? "" : `<button class="add-tab-button" type="button" data-add-question>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Add question</button>`);
+      $("poll-questions").classList.toggle("hidden", locked && count === 1);
+      $("poll-remove-question").classList.toggle("hidden", locked || count === 1);
+      $("poll-description-field").classList.toggle("hidden", pollQuestionIndex > 0);
+    }
+
+    // Saves what's on screen into pollQuestions.
+    function keepPollQuestion() {
+      const template = POLL_TEMPLATES[pollTemplate];
+      pollQuestions[pollQuestionIndex] = {
+        template: pollTemplate,
+        question: $("poll-question").value,
+        options: template.fixed ? template.options : readPollOptions()
+      };
+    }
+
+    function showPollQuestion(index) {
+      pollQuestionIndex = index;
+      const { template, question, options } = pollQuestions[index];
+      pollTemplate = POLL_TEMPLATES[template] ? template : "multiple-choice";
+      $("poll-question").value = question;
+      $("poll-form-error").textContent = "";
+      renderPollQuestionTabs();
+      renderPollTemplates();
+      renderPollOptions(options);
+    }
+
+    function newPollQuestion() {
+      return { template: "multiple-choice", question: "", options: POLL_TEMPLATES["multiple-choice"].options };
+    }
+
     function choosePollTemplate(key) {
       const previous = POLL_TEMPLATES[pollTemplate];
       const next = POLL_TEMPLATES[key];
@@ -2483,20 +2544,18 @@
     function openPollEditor(poll = null) {
       editingPoll = poll;
       const status = poll?.data.status || "draft";
-      pollTemplate = POLL_TEMPLATES[poll?.data.template] ? poll.data.template : "multiple-choice";
       $("poll-form").reset();
       $("poll-form-error").textContent = "";
       $("poll-form-title").textContent = poll ? "Edit poll" : "Create a poll";
       $("poll-locked").classList.toggle("hidden", status === "draft");
-      $("poll-question").value = poll?.data.question || "";
       $("poll-description").value = poll?.data.description || "";
       // Once opened, a poll can be closed but not turned back into a draft.
       $("poll-status").innerHTML = status === "draft"
         ? '<option value="draft">Save as draft</option><option value="open">Open poll and show it on the site</option>'
         : '<option value="open">Open</option><option value="closed">Closed</option>';
       $("poll-status").value = status;
-      renderPollTemplates();
-      renderPollOptions(poll?.data.options || POLL_TEMPLATES[pollTemplate].options);
+      pollQuestions = poll ? questionsOf(poll.data) : [newPollQuestion()];
+      showPollQuestion(0);
       $("poll-editor-backdrop").classList.remove("hidden");
       $("poll-question").focus();
     }
@@ -2508,26 +2567,38 @@
 
     async function savePoll(event) {
       event.preventDefault();
-      const template = POLL_TEMPLATES[pollTemplate];
-      const locked = !!editingPoll && editingPoll.data.status !== "draft";
-      const question = $("poll-question").value.trim();
-      const fail = (message, field) => {
+      const locked = pollLocked();
+      const fail = (message, index, selector) => {
+        if (index !== undefined) showPollQuestion(index);
         $("poll-form-error").textContent = message;
-        field?.focus();
+        if (selector) $("poll-form").querySelector(selector)?.focus();
       };
-      if (!question) return fail("Add a question for this poll.", $("poll-question"));
-      const options = template.fixed ? template.options : readPollOptions().map((value) => value.trim()).filter(Boolean);
-      if (!locked && !template.fixed) {
-        if (options.length < 2) return fail("Add at least two answers.", $("poll-options").querySelector("input"));
-        if (new Set(options.map((value) => value.toLowerCase())).size !== options.length) return fail("Each answer needs to be different.");
+      keepPollQuestion();
+      const questions = pollQuestions.map(({ template, question, options }) => {
+        const { type, fixed } = POLL_TEMPLATES[template];
+        return { template, type, question: question.trim(), options: fixed || locked ? options : options.map((value) => value.trim()).filter(Boolean) };
+      });
+      const which = (index) => questions.length > 1 ? ` to question ${index + 1}` : "";
+      for (const [index, { template, question, options }] of questions.entries()) {
+        if (!question) return fail(questions.length > 1 ? `Write question ${index + 1}, or remove it.` : "Add a question for this poll.", index, "#poll-question");
+        if (locked || POLL_TEMPLATES[template].fixed) continue;
+        if (options.length < 2) return fail(`Add at least two answers${which(index)}.`, index, "#poll-options input");
+        if (new Set(options.map((value) => value.toLowerCase())).size !== options.length) return fail("Each answer needs to be different.", index, "#poll-options input");
       }
+      const [first, ...extra] = questions;
       const data = {
-        question,
+        question: first.question,
+        moreQuestions: extra.map(({ question }) => question),
         description: $("poll-description").value.trim(),
         status: $("poll-status").value,
         updatedAt: serverTimestamp()
       };
-      if (!locked) Object.assign(data, { template: pollTemplate, type: template.type, options });
+      if (!locked) Object.assign(data, {
+        template: first.template,
+        type: first.type,
+        options: first.options,
+        more: extra.map(({ template, type, options }) => ({ template, type, options }))
+      });
 
       const button = $("save-poll");
       button.disabled = true;
@@ -2554,12 +2625,16 @@
     async function deletePoll(poll) {
       const reference = doc(db, POLL_COLLECTION, poll.id);
       if (poll.data.status === "open") await updateDoc(reference, { status: "closed", updatedAt: serverTimestamp() });
-      while (poll.data.status !== "draft") {
-        const snapshot = await getDocs(query(pollVotes(poll.id), limit(400)));
-        if (snapshot.empty) break;
-        const batch = writeBatch(db);
-        snapshot.docs.forEach((vote) => batch.delete(vote.ref));
-        await batch.commit();
+      if (poll.data.status !== "draft") {
+        for (const index of questionsOf(poll.data).keys()) {
+          while (true) {
+            const snapshot = await getDocs(query(pollVotes(poll.id, index), limit(400)));
+            if (snapshot.empty) break;
+            const batch = writeBatch(db);
+            snapshot.docs.forEach((vote) => batch.delete(vote.ref));
+            await batch.commit();
+          }
+        }
       }
       await deleteDoc(reference);
     }
@@ -2593,8 +2668,9 @@
 
     function openPollResults(poll) {
       resultsPoll = poll;
-      $("poll-results-title").textContent = poll.data.question;
-      $("poll-results-subtitle").textContent = `${POLL_TEMPLATES[poll.data.template]?.name || "Poll"} · ${POLL_STATUS_NAMES[poll.data.status]}`;
+      const count = questionsOf(poll.data).length;
+      $("poll-results-title").textContent = count > 1 ? "Poll results" : poll.data.question;
+      $("poll-results-subtitle").textContent = `${count > 1 ? plural(count, "question") : POLL_TEMPLATES[poll.data.template]?.name || "Poll"} · ${POLL_STATUS_NAMES[poll.data.status]}`;
       $("poll-results-backdrop").classList.remove("hidden");
       $("close-poll-results").focus();
       loadPollResults();
@@ -2613,7 +2689,11 @@
       const body = $("poll-results-body");
       body.innerHTML = '<span class="spinner" style="display:block" aria-label="Loading results"></span>';
       try {
-        const markup = poll.data.type === "text" ? await writtenResults(poll) : await countedResults(poll);
+        const questions = questionsOf(poll.data);
+        const parts = await Promise.all(questions.map((question, index) =>
+          (question.type === "text" ? writtenResults : countedResults)(pollVotes(poll.id, index), question)));
+        const markup = parts.length === 1 ? parts[0] : parts.map((part, index) =>
+          `<section class="poll-result"><h3>${index + 1}. ${escapeHtml(questions[index].question)}</h3>${part}</section>`).join("");
         if (sequence === resultsSequence) body.innerHTML = markup;
       } catch (error) {
         console.error("Unable to load poll results.", error);
@@ -2624,10 +2704,10 @@
 
     const NO_RESPONSES = '<p class="empty-copy">No responses yet. They’ll show up here as visitors answer.</p>';
 
-    async function writtenResults(poll) {
+    async function writtenResults(votes) {
       const [count, snapshot] = await Promise.all([
-        getCountFromServer(pollVotes(poll.id)),
-        getDocs(query(pollVotes(poll.id), orderBy("createdAt", "desc"), limit(200)))
+        getCountFromServer(votes),
+        getDocs(query(votes, orderBy("createdAt", "desc"), limit(200)))
       ]);
       const total = count.data().count;
       if (!total) return NO_RESPONSES;
@@ -2637,11 +2717,10 @@
     }
 
     // Counts are added up by Firestore, so no single answer is downloaded.
-    async function countedResults(poll) {
-      const { options, type } = poll.data;
+    async function countedResults(votes, { options, type }) {
       const [total, ...counts] = (await Promise.all([
-        getCountFromServer(pollVotes(poll.id)),
-        ...options.map((_, index) => getCountFromServer(query(pollVotes(poll.id), where("choices", "array-contains", index))))
+        getCountFromServer(votes),
+        ...options.map((_, index) => getCountFromServer(query(votes, where("choices", "array-contains", index))))
       ])).map((snapshot) => snapshot.data().count);
       if (!total) return NO_RESPONSES;
       const numeric = type === "rating" || type === "scale";
@@ -3297,6 +3376,19 @@
     $("poll-templates").addEventListener("click", (event) => {
       const button = event.target.closest("[data-poll-template]");
       if (button) choosePollTemplate(button.dataset.pollTemplate);
+    });
+    $("poll-questions").addEventListener("click", (event) => {
+      const tab = event.target.closest("[data-poll-question]");
+      if (!tab && !event.target.closest("[data-add-question]")) return;
+      keepPollQuestion();
+      if (!tab) pollQuestions.push(newPollQuestion());
+      showPollQuestion(tab ? Number(tab.dataset.pollQuestion) : pollQuestions.length - 1);
+      $("poll-question").focus();
+    });
+    $("poll-remove-question").addEventListener("click", () => {
+      pollQuestions.splice(pollQuestionIndex, 1);
+      showPollQuestion(Math.min(pollQuestionIndex, pollQuestions.length - 1));
+      $("poll-question").focus();
     });
     $("poll-add-option").addEventListener("click", () => {
       renderPollOptions([...readPollOptions(), ""]);

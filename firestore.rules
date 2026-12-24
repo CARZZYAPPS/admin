@@ -95,7 +95,7 @@ service cloud.firestore {
       function validPoll(data) {
         return data.keys().hasOnly([
           'template', 'type', 'question', 'description', 'options',
-          'status', 'createdAt', 'updatedAt'
+          'status', 'createdAt', 'updatedAt', 'more', 'moreQuestions'
         ])
         && data.keys().hasAll([
           'template', 'type', 'question', 'description', 'options',
@@ -113,6 +113,11 @@ service cloud.firestore {
         && (data.type == 'text'
             ? data.options.size() == 0
             : data.options.size() >= 2 && data.options.size() <= 11)
+        // Extra questions: [{ template, type, options }] and their wording.
+        && data.get('more', []) is list
+        && data.get('more', []).size() <= 9
+        && data.get('moreQuestions', []) is list
+        && data.get('moreQuestions', []).size() == data.get('more', []).size()
         && data.status in ['draft', 'open', 'closed']
         && data.createdAt is timestamp
         && data.updatedAt == request.time;
@@ -130,32 +135,47 @@ service cloud.firestore {
         && (resource.data.status == 'draft'
             || (request.resource.data.status != 'draft'
                 && request.resource.data.type == resource.data.type
+                && request.resource.data.get('more', []) == resource.data.get('more', [])
                 && request.resource.data.options == resource.data.options));
       allow delete: if request.auth != null;
 
-      // One anonymous answer each. Only these fields are allowed, so nothing
+      // One anonymous answer per question. Only these fields are allowed, so nothing
       // about the visitor can be stored; only admins can read them.
-      match /votes/{voteId} {
-        function poll() {
-          return get(/databases/$(database)/documents/polls/$(pollId)).data;
-        }
-        function validChoices(choices, type, count) {
-          return choices is list
-            && choices.size() >= 1
-            && choices.size() <= (type == 'multi' ? count : 1)
-            && choices.toSet().size() == choices.size()
-            && choices.hasOnly([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10][0:count]);
-        }
+      function poll() {
+        return get(/databases/$(database)/documents/polls/$(pollId)).data;
+      }
+      function validChoices(choices, type, count) {
+        return choices is list
+          && choices.size() >= 1
+          && choices.size() <= (type == 'multi' ? count : 1)
+          && choices.toSet().size() == choices.size()
+          && choices.hasOnly([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10][0:count]);
+      }
+      function validVote(vote, question) {
+        return vote.createdAt == request.time
+          && (question.type == 'text'
+              ? vote.keys().hasOnly(['text', 'createdAt'])
+                && vote.text is string
+                && vote.text.size() > 0
+                && vote.text.size() <= 500
+              : vote.keys().hasOnly(['choices', 'createdAt'])
+                && validChoices(vote.choices, question.type, question.options.size()));
+      }
 
+      match /votes/{voteId} {
         allow create: if poll().status == 'open'
-          && request.resource.data.createdAt == request.time
-          && (poll().type == 'text'
-              ? request.resource.data.keys().hasOnly(['text', 'createdAt'])
-                && request.resource.data.text is string
-                && request.resource.data.text.size() > 0
-                && request.resource.data.text.size() <= 500
-              : request.resource.data.keys().hasOnly(['choices', 'createdAt'])
-                && validChoices(request.resource.data.choices, poll().type, poll().options.size()));
+          && validVote(request.resource.data, poll());
+        allow read: if request.auth != null;
+        allow update: if false;
+        allow delete: if request.auth != null;
+      }
+
+      // Answers to the extra questions: 1 is the first entry in "more".
+      match /questions/{number}/votes/{voteId} {
+        allow create: if number.matches('^[1-9]$')
+          && poll().status == 'open'
+          && int(number) <= poll().get('more', []).size()
+          && validVote(request.resource.data, poll().more[int(number) - 1]);
         allow read: if request.auth != null;
         allow update: if false;
         allow delete: if request.auth != null;
