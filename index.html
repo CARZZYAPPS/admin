@@ -351,6 +351,9 @@
     .poll-results .num { width: 58px; padding-left: 12px; text-align: right; font-variant-numeric: tabular-nums; }
     .poll-bar { height: 14px; border-radius: 0 4px 4px 0; background: var(--teal); }
     .poll-answers { margin: 0; padding: 0; list-style: none; }
+    .poll-answers-title { margin: 20px 0 8px; color: var(--muted); font-size: 11px; font-weight: 700; }
+    .poll-answers .poll-who { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 11px; }
+    .poll-answers .poll-who strong { color: var(--text); }
     .poll-answers li { padding: 11px 0; border-top: 1px solid #222a27; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
     .spinner { width: 15px; height: 15px; border: 2px solid #42504a; border-top-color: var(--teal); border-radius: 50%; animation: spin .7s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
@@ -2348,8 +2351,9 @@
 
     // ---------- Polls ----------
     // polls/{id} holds the question; polls/{id}/votes/{random id} holds one
-    // answer each ({ choices, createdAt } or { text, createdAt }) with nothing
-    // about who sent it. Visitors answer without signing in.
+    // answer each ({ name, choices, createdAt } or { name, text, createdAt }).
+    // name is the visitor's username on the main site, or "Guest"; answers from
+    // before names were saved have none.
     // A poll's first question is in its own fields. Extra questions are in
     // "more" ([{ template, type, options }]) with their wording in
     // "moreQuestions", kept apart so firestore.rules can lock one and not the
@@ -2703,20 +2707,29 @@
 
     const NO_RESPONSES = '<p class="empty-copy">No responses yet. They’ll show up here as visitors answer.</p>';
 
+    const newestVotes = (votes) => getDocs(query(votes, orderBy("createdAt", "desc"), limit(200)));
+
+    // Who answered, newest first. answerOf turns one vote into text.
+    function answerList(snapshot, total, answerOf) {
+      return `${total > snapshot.size ? `<p class="form-hint">Showing the newest ${snapshot.size}.</p>` : ""}
+        <ul class="poll-answers">${snapshot.docs.map((vote) => {
+          const data = vote.data();
+          return `<li><div class="poll-who"><strong>${escapeHtml(data.name || "Name not saved")}</strong><span>${escapeHtml(formatDateTime(submissionDate(data)))}</span></div>${escapeHtml(answerOf(data))}</li>`;
+        }).join("")}</ul>`;
+    }
+
     async function writtenResults(votes) {
-      const [count, snapshot] = await Promise.all([
-        getCountFromServer(votes),
-        getDocs(query(votes, orderBy("createdAt", "desc"), limit(200)))
-      ]);
+      const [count, snapshot] = await Promise.all([getCountFromServer(votes), newestVotes(votes)]);
       const total = count.data().count;
       if (!total) return NO_RESPONSES;
       return `<div class="poll-summary"><div><strong>${total.toLocaleString()}</strong><span>${total === 1 ? "response" : "responses"}</span></div></div>
-        ${total > snapshot.size ? `<p class="form-hint">Showing the newest ${snapshot.size}.</p>` : ""}
-        <ul class="poll-answers">${snapshot.docs.map((vote) => `<li>${escapeHtml(vote.data().text)}</li>`).join("")}</ul>`;
+        ${answerList(snapshot, total, (data) => data.text)}`;
     }
 
-    // Counts are added up by Firestore, so no single answer is downloaded.
+    // Counts are added up by Firestore, so they're right however many there are.
     async function countedResults(votes, { options, type }) {
+      const newest = newestVotes(votes);
+      newest.catch(() => {});   // reported by the await below
       const [total, ...counts] = (await Promise.all([
         getCountFromServer(votes),
         ...options.map((_, index) => getCountFromServer(query(votes, where("choices", "array-contains", index))))
@@ -2726,6 +2739,8 @@
       const counted = counts.reduce((sum, count) => sum + count, 0);
       const average = numeric && counted ? options.reduce((sum, label, index) => sum + Number(label) * counts[index], 0) / counted : 0;
       const most = Math.max(...counts, 1);
+      const labelText = (label) => type === "rating" ? plural(Number(label), "star") : label;
+      const answers = answerList(await newest, total, (data) => (data.choices || []).map((index) => labelText(options[index] ?? "")).join(", "));
       return `<div class="poll-summary">
           <div><strong>${total.toLocaleString()}</strong><span>${total === 1 ? "response" : "responses"}</span></div>
           ${numeric ? `<div><strong>${average.toFixed(1)}</strong><span>average out of ${escapeHtml(options.at(-1))}</span></div>` : ""}
@@ -2733,14 +2748,16 @@
         <table class="poll-results">
           <thead><tr><th scope="col">Answer</th><td style="border:0"></td><th scope="col" class="num">Votes</th><th scope="col" class="num">Share</th></tr></thead>
           <tbody>${options.map((label, index) => {
-            const text = type === "rating" ? plural(Number(label), "star") : label;
+            const text = labelText(label);
             const share = `${Math.round(counts[index] / total * 100)}%`;
             return `<tr title="${escapeHtml(`${text}: ${plural(counts[index], "vote")} (${share})`)}"><th scope="row">${escapeHtml(text)}</th>
               <td>${counts[index] ? `<div class="poll-bar" style="width:${Math.max(counts[index] / most * 100, 1)}%"></div>` : ""}</td>
               <td class="num">${counts[index].toLocaleString()}</td><td class="num">${share}</td></tr>`;
           }).join("")}</tbody>
         </table>
-        ${type === "multi" ? '<p class="form-hint" style="margin-top:12px">Visitors could pick more than one answer, so shares can add up to more than 100%.</p>' : ""}`;
+        ${type === "multi" ? '<p class="form-hint" style="margin-top:12px">Visitors could pick more than one answer, so shares can add up to more than 100%.</p>' : ""}
+        <h4 class="poll-answers-title">Who answered</h4>
+        ${answers}`;
     }
 
     function renderStats(items) {

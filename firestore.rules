@@ -139,8 +139,9 @@ service cloud.firestore {
                 && request.resource.data.options == resource.data.options));
       allow delete: if request.auth != null;
 
-      // One anonymous answer per question. Only these fields are allowed, so nothing
-      // about the visitor can be stored; only admins can read them.
+      // One answer per question, with the visitor's username or "Guest". The
+      // name comes from the page, so it isn't verified. Only admins can read
+      // answers.
       function poll() {
         return get(/databases/$(database)/documents/polls/$(pollId)).data;
       }
@@ -153,12 +154,15 @@ service cloud.firestore {
       }
       function validVote(vote, question) {
         return vote.createdAt == request.time
+          && vote.get('name', 'Guest') is string
+          && vote.get('name', 'Guest').size() > 0
+          && vote.get('name', 'Guest').size() <= 60
           && (question.type == 'text'
-              ? vote.keys().hasOnly(['text', 'createdAt'])
+              ? vote.keys().hasOnly(['text', 'createdAt', 'name'])
                 && vote.text is string
                 && vote.text.size() > 0
                 && vote.text.size() <= 500
-              : vote.keys().hasOnly(['choices', 'createdAt'])
+              : vote.keys().hasOnly(['choices', 'createdAt', 'name'])
                 && validChoices(vote.choices, question.type, question.options.size()));
       }
 

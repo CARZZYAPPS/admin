@@ -27,7 +27,7 @@ A static Firebase Authentication and Cloud Firestore workspace for browsing Carz
 
 The **Polls** workspace creates polls from a template (multiple choice, select all, yes or no, this or that, reaction, star rating, 0 to 10 scale, written answer) and shows their results.
 
-- Polls are in `polls/{id}` in `ca-feedback-89122`, with one document per answer in `polls/{id}/votes`. An answer holds only the choice (or text) and the time; `firestore.rules` rejects anything else, and only admins can read answers.
+- Polls are in `polls/{id}` in `ca-feedback-89122`, with one document per answer in `polls/{id}/votes`. An answer holds the choice (or text), the time, and the visitor's username if they were signed in on the site or "Guest" if not. The name is sent by the page, so it isn't proof of who answered. Only admins can read answers.
 - A poll can have up to 10 questions, each with its own template. The first is in the poll's own fields; the rest are in `more` (template, type, options) and `moreQuestions` (wording), with their answers in `polls/{id}/questions/{1–9}/votes`. Visitors answer every question before anything is sent.
 - An open poll pops up on the www.carzzyapps.com home page through `poll-popup.js` in the main site repo, which decides who sees it: visitors who haven't answered it in this browser and whose first visit was at least a day ago. Closing it hides it for a day.
 - Visitors answer without signing in. Every signed-in account in this project is an admin, so never add visitor sign-in here (including anonymous sign-in).
