@@ -500,6 +500,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 18h3l3-12 4 12 3-8 2 4h2"/></svg>
           Rhythm Runner
         </button>
+        <button id="nav-football" class="nav-item" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20C2.5 11 11 2.5 20 4c1.5 9-7 17.5-16 16ZM9 15l6-6M10 11.5l2.5 2.5M12.5 9l2.5 2.5"/></svg>
+          Football
+        </button>
         <button id="nav-xp" class="nav-item" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7Z"/></svg>
           Carzzy XP
@@ -660,38 +664,38 @@
           <div class="launch-empty"><div><span class="spinner" aria-label="Loading announcements"></span><p class="empty-copy">Loading announcements…</p></div></div>
         </div>
       </section>
-      <section id="rhythm-runner-workspace" class="content workspace-view hidden" aria-labelledby="rhythm-runner-title">
-        <div id="rhythm-runner-notice" class="notice" role="status">Checking admin access to the game project…</div>
+      <section id="game-scores-workspace" class="content workspace-view hidden" aria-labelledby="game-scores-title">
+        <div id="game-scores-notice" class="notice" role="status">Checking admin access to the game project…</div>
         <section class="page-heading">
           <div>
-            <h1 id="rhythm-runner-title">Rhythm Runner leaderboard</h1>
-            <p class="subtitle">Review and edit player names and best scores saved in Firebase.</p>
+            <h1 id="game-scores-title">Rhythm Runner leaderboard</h1>
+            <p class="subtitle">Review and edit best scores saved in Firebase.</p>
           </div>
         </section>
-        <section id="rhythm-runner-panel" class="hidden">
+        <section id="game-scores-panel" class="hidden">
           <div class="panel">
             <div class="panel-heading">
               <div><h2 class="panel-title">Player scores</h2><p class="panel-description">All records, highest score first.</p></div>
               <div class="toolbar">
               <label class="search-wrap">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
-                <input id="rhythm-runner-search" class="search-input" type="search" placeholder="Search username or player ID" aria-label="Search Rhythm Runner scores">
+                <input id="game-scores-search" class="search-input" type="search" placeholder="Search username or player ID" aria-label="Search Rhythm Runner scores">
               </label>
-                <button id="refresh-rhythm-runner" class="text-button" type="button">Refresh</button>
+                <button id="refresh-game-scores" class="text-button" type="button">Refresh</button>
               </div>
             </div>
             <div class="table-scroll">
               <table class="score-table">
                 <thead><tr><th>Player</th><th>Best score</th><th>Leaderboard rank</th><th></th></tr></thead>
-                <tbody id="rhythm-runner-rows"></tbody>
+                <tbody id="game-scores-rows"></tbody>
               </table>
             </div>
-            <div id="rhythm-runner-empty" class="empty-state hidden">
+            <div id="game-scores-empty" class="empty-state hidden">
               <div><div class="empty-title">No scores found</div><p class="empty-copy">Scores appear after players finish a game.</p></div>
             </div>
-            <div class="table-footer"><span id="rhythm-runner-count">Connect to load scores.</span><span>Saved in the carzzy-apps Firebase project</span></div>
+            <div class="table-footer"><span id="game-scores-count">Connect to load scores.</span><span>Saved in the carzzy-apps Firebase project</span></div>
           </div>
-          <p id="rhythm-runner-message" class="score-message" role="status" aria-live="polite"></p>
+          <p id="game-scores-message" class="score-message" role="status" aria-live="polite"></p>
         </section>
       </section>
       <section id="xp-workspace" class="content workspace-view hidden" aria-labelledby="xp-title">
@@ -767,28 +771,28 @@
     </main>
   </div>
 
-  <div id="rhythm-runner-edit-backdrop" class="modal-backdrop hidden" role="presentation">
-    <section class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="rhythm-runner-edit-title">
+  <div id="game-scores-edit-backdrop" class="modal-backdrop hidden" role="presentation">
+    <section class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="game-scores-edit-title">
       <div class="modal-head">
-        <div><h2 id="rhythm-runner-edit-title">Edit leaderboard entry</h2><p id="rhythm-runner-edit-player"></p></div>
-        <button id="close-rhythm-runner-edit" class="icon-button" type="button" aria-label="Close leaderboard editor">
+        <div><h2 id="game-scores-edit-title">Edit leaderboard entry</h2><p id="game-scores-edit-player"></p></div>
+        <button id="close-game-score-edit" class="icon-button" type="button" aria-label="Close leaderboard editor">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
         </button>
       </div>
-      <form id="rhythm-runner-edit-form" class="modal-body">
+      <form id="game-scores-edit-form" class="modal-body">
         <div class="field">
-          <label for="rhythm-runner-edit-username">Username</label>
-          <input id="rhythm-runner-edit-username" type="text" readonly>
+          <label for="game-scores-edit-username">Username</label>
+          <input id="game-scores-edit-username" type="text" readonly>
           <p class="form-hint">Players change their own username on their account page.</p>
         </div>
         <div class="field">
-          <label for="rhythm-runner-edit-score">Best score</label>
-          <input id="rhythm-runner-edit-score" class="score-input" type="number" min="0" max="2147483647" step="1" required>
+          <label for="game-scores-edit-score">Best score</label>
+          <input id="game-scores-edit-score" class="score-input" type="number" min="0" max="2147483647" step="1" required>
         </div>
-        <p id="rhythm-runner-edit-error" class="login-error hidden" role="alert"></p>
+        <p id="game-scores-edit-error" class="login-error hidden" role="alert"></p>
         <div style="display:flex;justify-content:flex-end;gap:9px;margin-top:18px">
-          <button id="cancel-rhythm-runner-edit" class="text-button" type="button">Cancel</button>
-          <button id="save-rhythm-runner-edit" class="launch-primary" type="submit">Save entry</button>
+          <button id="cancel-game-score-edit" class="text-button" type="button">Cancel</button>
+          <button id="save-game-score-edit" class="launch-primary" type="submit">Save entry</button>
         </div>
       </form>
     </section>
@@ -1253,8 +1257,17 @@
     let activeWorkspace = "submissions";
     let gameAuth;
     let gameDb;
-    let rhythmRunnerScores = [];
-    let editingRhythmRunnerScore = null;
+    // The Rhythm Runner and Football workspaces are the same page: each player's
+    // best score is {scores}/{uid}.{field}, the public page reads the top 100
+    // copied into leaderboards/{board} by the main site's Worker, and edits go
+    // to its /api/admin/{key}.
+    const SCORE_GAMES = {
+      "rhythm-runner": { name: "Rhythm Runner", scores: "carzzyPlayers", field: "RRBest", board: "rhythmRunner" },
+      football: { name: "Football", scores: "footballScores", field: "best", board: "footballBest" }
+    };
+    let scoreGame = "rhythm-runner";
+    let gameScores = [];
+    let editingGameScore = null;
     let xpPlayers = [];
     let editingXpPlayer = null;
     const XP_MAX = 1000000000;
@@ -1490,15 +1503,18 @@
     function showWorkspace(section) {
       const launches = section === "launches";
       const rhythmRunner = section === "rhythm-runner";
+      const football = section === "football";
+      const scores = rhythmRunner || football;
       const xp = section === "xp";
       const users = section === "users";
       const pollsView = section === "polls";
       const announcementsView = section === "announcements";
-      const submissionsView = !launches && !rhythmRunner && !xp && !users && !pollsView && !announcementsView;
-      activeWorkspace = announcementsView ? "announcements" : pollsView ? "polls" : users ? "users" : xp ? "xp" : rhythmRunner ? "rhythm-runner" : launches ? "launches" : "submissions";
+      const submissionsView = !launches && !scores && !xp && !users && !pollsView && !announcementsView;
+      activeWorkspace = announcementsView ? "announcements" : pollsView ? "polls" : users ? "users" : xp ? "xp" : scores ? section : launches ? "launches" : "submissions";
       $("submissions-workspace").classList.toggle("hidden", !submissionsView);
       $("launches-workspace").classList.toggle("hidden", !launches);
-      $("rhythm-runner-workspace").classList.toggle("hidden", !rhythmRunner);
+      $("game-scores-workspace").classList.toggle("hidden", !scores);
+      if (scores) selectScoreGame(section);
       $("xp-workspace").classList.toggle("hidden", !xp);
       $("users-workspace").classList.toggle("hidden", !users);
       $("announcements-workspace").classList.toggle("hidden", !announcementsView);
@@ -1513,25 +1529,27 @@
       $(`nav-${section}`)?.scrollIntoView({ block: "nearest", inline: "center" });
       $("nav-launches").classList.toggle("active", launches);
       $("nav-rhythm-runner").classList.toggle("active", rhythmRunner);
+      $("nav-football").classList.toggle("active", football);
       $("nav-xp").classList.toggle("active", xp);
       $("nav-users").classList.toggle("active", users);
       $("nav-submissions").toggleAttribute("aria-current", submissionsView);
       $("nav-launches").toggleAttribute("aria-current", launches);
       $("nav-rhythm-runner").toggleAttribute("aria-current", rhythmRunner);
+      $("nav-football").toggleAttribute("aria-current", football);
       $("nav-xp").toggleAttribute("aria-current", xp);
       $("nav-users").toggleAttribute("aria-current", users);
       $("refresh-label").classList.toggle("hidden", !submissionsView);
       if (announcementsView) loadAnnouncements();
       if (pollsView) loadPolls();
-      if (rhythmRunner && gameAuthorized) loadRhythmRunnerScores();
+      if (scores && gameAuthorized) loadGameScores();
       if (xp && gameAuthorized) loadXpPlayers();
       if (users && gameAuthorized) loadUsers();
     }
 
     let gameAuthorized = false;
 
-    function showRhythmRunnerNotice(message, isError = false) {
-      const notice = $("rhythm-runner-notice");
+    function showGameNotice(message, isError = false) {
+      const notice = $("game-scores-notice");
       notice.textContent = message;
       notice.classList.toggle("error", isError);
       notice.classList.toggle("hidden", !message);
@@ -1547,32 +1565,32 @@
 
     async function checkGameAdminAccess(user) {
       gameAuthorized = false;
-      $("rhythm-runner-panel").classList.add("hidden");
+      $("game-scores-panel").classList.add("hidden");
       $("xp-panel").classList.add("hidden");
       $("users-panel").classList.add("hidden");
       if (!user || !gameDb) {
         const message = "Sign out and sign back in with your admin account to enable score editing.";
-        showRhythmRunnerNotice(message);
+        showGameNotice(message);
         return;
       }
       if (!auth.currentUser || auth.currentUser.email?.toLowerCase() !== user.email?.toLowerCase()) {
         const message = "The game project is signed in as a different account. Sign out and sign back in with the same admin email and password.";
-        showRhythmRunnerNotice(message);
+        showGameNotice(message);
         return;
       }
       try {
         const adminSnapshot = await getDoc(doc(gameDb, "adminUsers", user.uid));
         if (!adminSnapshot.exists() || adminSnapshot.data().enabled !== true) {
           const message = `Your admin account needs score-edit access. In the carzzy-apps Firebase console, allowlist this account's game-project UID (adminUsers/${user.uid}) with enabled set to true, then deploy the root Firestore rules.`;
-          showRhythmRunnerNotice(message, true);
+          showGameNotice(message, true);
           return;
         }
         gameAuthorized = true;
-        $("rhythm-runner-panel").classList.remove("hidden");
+        $("game-scores-panel").classList.remove("hidden");
         $("xp-panel").classList.remove("hidden");
         $("users-panel").classList.remove("hidden");
-        showRhythmRunnerNotice("");
-        if (activeWorkspace === "rhythm-runner") await loadRhythmRunnerScores();
+        showGameNotice("");
+        if (SCORE_GAMES[activeWorkspace]) await loadGameScores();
         if (activeWorkspace === "xp") await loadXpPlayers();
         if (activeWorkspace === "users") await loadUsers();
       } catch (error) {
@@ -1580,7 +1598,7 @@
         const message = error.code === "permission-denied"
           ? "Firestore denied access. Deploy the updated root firestore.rules to the carzzy-apps project, then allowlist this admin account."
           : "Could not connect to the game Firebase project. Check its configuration and try again.";
-        showRhythmRunnerNotice(message, true);
+        showGameNotice(message, true);
       }
     }
 
@@ -1592,10 +1610,10 @@
       if (!auth.currentUser) return;
       if (!gameAuth.currentUser) {
         gameAuthorized = false;
-        $("rhythm-runner-panel").classList.add("hidden");
+        $("game-scores-panel").classList.add("hidden");
         $("xp-panel").classList.add("hidden");
         $("users-panel").classList.add("hidden");
-        showRhythmRunnerNotice("Sign out and sign back in with your admin account to enable game editing.");
+        showGameNotice("Sign out and sign back in with your admin account to enable game editing.");
         return;
       }
       await checkGameAdminAccess(gameAuth.currentUser);
@@ -1603,10 +1621,10 @@
 
     async function signInToGameProject(email, password) {
       if (!gameAuth) {
-        showRhythmRunnerNotice("Game project sign-in is unavailable. Check the game Firebase configuration and try again.", true);
+        showGameNotice("Game project sign-in is unavailable. Check the game Firebase configuration and try again.", true);
         return;
       }
-      showRhythmRunnerNotice("Verifying your admin account for the game project…");
+      showGameNotice("Verifying your admin account for the game project…");
       try {
         const currentUser = gameAuth.currentUser;
         if (currentUser?.email?.toLowerCase() !== email.toLowerCase()) {
@@ -1615,7 +1633,7 @@
         }
       } catch (error) {
         console.error("Could not verify the admin account with the carzzy-apps (game) project.", error);
-        showRhythmRunnerNotice(
+        showGameNotice(
           error.code === "auth/operation-not-allowed"
             ? "Enable Email/Password sign-in for the carzzy-apps (game) Firebase project, then sign in again."
             : error.code === "auth/unauthorized-domain"
@@ -1630,22 +1648,35 @@
       }
     }
 
-    // Scores are carzzyPlayers/{uid}.RRBest; the public page reads the top 100
-    // copied into leaderboards/rhythmRunner by the main site's Worker.
-    async function loadRhythmRunnerScores() {
+    function selectScoreGame(key) {
+      if (key === scoreGame) return;
+      scoreGame = key;
+      gameScores = [];
+      const { name } = SCORE_GAMES[key];
+      $("game-scores-title").textContent = `${name} leaderboard`;
+      $("game-scores-search").value = "";
+      $("game-scores-search").setAttribute("aria-label", `Search ${name} scores`);
+      $("game-scores-rows").replaceChildren();
+      $("game-scores-message").textContent = "";
+    }
+
+    async function loadGameScores() {
       if (!gameAuthorized || !gameDb) return false;
-      const button = $("refresh-rhythm-runner");
+      const key = scoreGame;
+      const game = SCORE_GAMES[key];
+      const button = $("refresh-game-scores");
       button.disabled = true;
-      $("rhythm-runner-count").textContent = "Loading leaderboard…";
-      $("rhythm-runner-rows").replaceChildren();
-      $("rhythm-runner-empty").classList.add("hidden");
-      $("rhythm-runner-message").textContent = "";
+      $("game-scores-count").textContent = "Loading leaderboard…";
+      $("game-scores-rows").replaceChildren();
+      $("game-scores-empty").classList.add("hidden");
+      $("game-scores-message").textContent = "";
       try {
         const [scoreSnapshot, boardSnapshot, nameSnapshot] = await Promise.all([
-          getDocs(collection(gameDb, "carzzyPlayers")),
-          getDoc(doc(gameDb, "leaderboards", "rhythmRunner")).catch(() => null),
+          getDocs(collection(gameDb, game.scores)),
+          getDoc(doc(gameDb, "leaderboards", game.board)).catch(() => null),
           getDocs(collection(gameDb, "usernames")).catch(() => null)
         ]);
+        if (key !== scoreGame) return false; // switched to the other game meanwhile
         const board = boardSnapshot?.exists() && Array.isArray(boardSnapshot.data().entries)
           ? boardSnapshot.data().entries : [];
         const ranks = new Map(board.map((entry, index) => [entry?.uid, { rank: index + 1, name: entry?.name }]));
@@ -1655,26 +1686,27 @@
           if (typeof data.uid !== "string" || typeof data.username !== "string") continue;
           if (nameDoc.id === data.uid || !names.has(data.uid)) names.set(data.uid, data.username);
         }
-        rhythmRunnerScores = scoreSnapshot.docs
+        gameScores = scoreSnapshot.docs
           .map((scoreDoc) => ({
             id: scoreDoc.id,
             data: {
-              score: Number(scoreDoc.data().RRBest) || 0,
+              score: Number(scoreDoc.data()[game.field]) || 0,
               username: names.get(scoreDoc.id) || ranks.get(scoreDoc.id)?.name || "",
               rank: ranks.get(scoreDoc.id)?.rank || null
             }
           }))
           .filter((record) => record.data.score > 0)
           .sort((a, b) => b.data.score - a.data.score);
-        renderRhythmRunnerScores();
+        renderGameScores();
         return true;
       } catch (error) {
-        console.error("Unable to load Rhythm Runner scores.", error);
-        $("rhythm-runner-count").textContent = "Leaderboard could not be loaded.";
-        $("rhythm-runner-message").textContent = error.code === "permission-denied"
+        console.error(`Unable to load ${game.name} scores.`, error);
+        if (key !== scoreGame) return false;
+        $("game-scores-count").textContent = "Leaderboard could not be loaded.";
+        $("game-scores-message").textContent = error.code === "permission-denied"
           ? "Firestore denied access. Confirm the admin account is allowlisted and the main site's firestore.rules are deployed."
           : "Could not load scores. Check the connection and try again.";
-        $("rhythm-runner-message").classList.add("error");
+        $("game-scores-message").classList.add("error");
         return false;
       } finally {
         button.disabled = false;
@@ -1683,9 +1715,9 @@
 
     // Edits go through the main site's Worker so the public leaderboard
     // document is updated too. score: a whole number, or null to delete.
-    async function adminSetRhythmRunnerScore(uid, score) {
+    async function adminSetGameScore(uid, score) {
       const idToken = await gameAuth.currentUser.getIdToken();
-      const response = await fetch(`${MAIN_SITE_API}/api/admin/rhythm-runner`, {
+      const response = await fetch(`${MAIN_SITE_API}/api/admin/${scoreGame}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ idToken, uid, score })
@@ -1698,15 +1730,15 @@
       }
     }
 
-    function renderRhythmRunnerScores() {
-      const term = $("rhythm-runner-search").value.trim().toLowerCase();
-      const records = rhythmRunnerScores.filter(({ id, data }) =>
+    function renderGameScores() {
+      const term = $("game-scores-search").value.trim().toLowerCase();
+      const records = gameScores.filter(({ id, data }) =>
         `${data.username || ""} ${id}`.toLowerCase().includes(term)
       );
-      const rows = $("rhythm-runner-rows");
+      const rows = $("game-scores-rows");
       rows.replaceChildren();
-      $("rhythm-runner-empty").classList.toggle("hidden", records.length > 0);
-      $("rhythm-runner-count").textContent = `${records.length} record${records.length === 1 ? "" : "s"}`;
+      $("game-scores-empty").classList.toggle("hidden", records.length > 0);
+      $("game-scores-count").textContent = `${records.length} record${records.length === 1 ? "" : "s"}`;
       for (const record of records) {
         const row = document.createElement("tr");
         const playerCell = document.createElement("td");
@@ -1734,12 +1766,12 @@
         const editButton = document.createElement("button");
         editButton.type = "button";
         editButton.className = "row-button";
-        editButton.dataset.editRhythmRunnerScore = record.id;
+        editButton.dataset.editGameScore = record.id;
         editButton.textContent = "Edit";
         const deleteButton = document.createElement("button");
         deleteButton.type = "button";
         deleteButton.className = "row-button is-danger";
-        deleteButton.dataset.deleteRhythmRunnerScore = record.id;
+        deleteButton.dataset.deleteGameScore = record.id;
         deleteButton.textContent = "Delete";
         actionCell.append(editButton, deleteButton);
         row.append(actionCell);
@@ -1747,49 +1779,49 @@
       }
     }
 
-    function openRhythmRunnerScoreEditor(record) {
-      editingRhythmRunnerScore = record;
-      $("rhythm-runner-edit-player").textContent = `Player ID: ${record.id}`;
-      $("rhythm-runner-edit-username").value = record.data.username || "";
-      $("rhythm-runner-edit-score").value = String(record.data.score || 0);
-      $("rhythm-runner-edit-error").textContent = "";
-      $("rhythm-runner-edit-error").classList.add("hidden");
-      $("rhythm-runner-edit-backdrop").classList.remove("hidden");
-      $("rhythm-runner-edit-score").focus();
+    function openGameScoreEditor(record) {
+      editingGameScore = record;
+      $("game-scores-edit-player").textContent = `Player ID: ${record.id}`;
+      $("game-scores-edit-username").value = record.data.username || "";
+      $("game-scores-edit-score").value = String(record.data.score || 0);
+      $("game-scores-edit-error").textContent = "";
+      $("game-scores-edit-error").classList.add("hidden");
+      $("game-scores-edit-backdrop").classList.remove("hidden");
+      $("game-scores-edit-score").focus();
     }
 
-    function closeRhythmRunnerScoreEditor() {
-      $("rhythm-runner-edit-backdrop").classList.add("hidden");
-      editingRhythmRunnerScore = null;
+    function closeGameScoreEditor() {
+      $("game-scores-edit-backdrop").classList.add("hidden");
+      editingGameScore = null;
     }
 
-    async function saveRhythmRunnerScore(event) {
+    async function saveGameScore(event) {
       event.preventDefault();
-      if (!gameAuthorized || !editingRhythmRunnerScore) return;
-      const username = editingRhythmRunnerScore.data.username || editingRhythmRunnerScore.id;
-      const score = Number($("rhythm-runner-edit-score").value);
+      if (!gameAuthorized || !editingGameScore) return;
+      const username = editingGameScore.data.username || editingGameScore.id;
+      const score = Number($("game-scores-edit-score").value);
       if (!Number.isSafeInteger(score) || score < 0 || score > 2147483647) {
-        $("rhythm-runner-edit-error").textContent = "Enter a whole number between 0 and 2,147,483,647.";
-        $("rhythm-runner-edit-error").classList.remove("hidden");
+        $("game-scores-edit-error").textContent = "Enter a whole number between 0 and 2,147,483,647.";
+        $("game-scores-edit-error").classList.remove("hidden");
         return;
       }
 
-      const saveButton = $("save-rhythm-runner-edit");
+      const saveButton = $("save-game-score-edit");
       saveButton.disabled = true;
       saveButton.textContent = "Saving…";
       try {
-        await adminSetRhythmRunnerScore(editingRhythmRunnerScore.id, score);
-        closeRhythmRunnerScoreEditor();
-        if (await loadRhythmRunnerScores()) {
-          $("rhythm-runner-message").classList.remove("error");
-          $("rhythm-runner-message").textContent = `Saved ${username}'s leaderboard entry.`;
+        await adminSetGameScore(editingGameScore.id, score);
+        closeGameScoreEditor();
+        if (await loadGameScores()) {
+          $("game-scores-message").classList.remove("error");
+          $("game-scores-message").textContent = `Saved ${username}'s leaderboard entry.`;
         }
       } catch (error) {
-        console.error("Unable to update the Rhythm Runner leaderboard entry.", error);
-        $("rhythm-runner-edit-error").textContent = error.code === "permission-denied"
+        console.error(`Unable to update the ${SCORE_GAMES[scoreGame].name} leaderboard entry.`, error);
+        $("game-scores-edit-error").textContent = error.code === "permission-denied"
           ? "The server refused this edit. Confirm this account is in adminUsers in the carzzy-apps project."
           : "Could not save this entry. Check the connection and try again.";
-        $("rhythm-runner-edit-error").classList.remove("hidden");
+        $("game-scores-edit-error").classList.remove("hidden");
       } finally {
         saveButton.disabled = false;
         saveButton.textContent = "Save entry";
@@ -2246,24 +2278,24 @@
       }
     }
 
-    async function deleteRhythmRunnerScore(playerId) {
+    async function deleteGameScore(playerId) {
       if (!gameAuthorized) return;
       if (!await confirmDelete({
         title: "Delete leaderboard entry?",
-        message: "This Rhythm Runner leaderboard entry will be deleted."
+        message: `This ${SCORE_GAMES[scoreGame].name} leaderboard entry will be deleted.`
       })) return;
       try {
-        await adminSetRhythmRunnerScore(playerId, null);
-        if (await loadRhythmRunnerScores()) {
-          $("rhythm-runner-message").classList.remove("error");
-          $("rhythm-runner-message").textContent = "Leaderboard entry deleted.";
+        await adminSetGameScore(playerId, null);
+        if (await loadGameScores()) {
+          $("game-scores-message").classList.remove("error");
+          $("game-scores-message").textContent = "Leaderboard entry deleted.";
         }
       } catch (error) {
-        console.error("Unable to delete the Rhythm Runner leaderboard entry.", error);
-        $("rhythm-runner-message").textContent = error.code === "permission-denied"
+        console.error(`Unable to delete the ${SCORE_GAMES[scoreGame].name} leaderboard entry.`, error);
+        $("game-scores-message").textContent = error.code === "permission-denied"
           ? "The server refused this deletion. Confirm this account is in adminUsers in the carzzy-apps project."
           : "Could not delete this entry. Check the connection and try again.";
-        $("rhythm-runner-message").classList.add("error");
+        $("game-scores-message").classList.add("error");
       }
     }
 
@@ -3513,6 +3545,7 @@
     $("nav-polls").addEventListener("click", () => showWorkspace("polls"));
     $("nav-announcements").addEventListener("click", () => showWorkspace("announcements"));
     $("nav-rhythm-runner").addEventListener("click", () => showWorkspace("rhythm-runner"));
+    $("nav-football").addEventListener("click", () => showWorkspace("football"));
     $("nav-xp").addEventListener("click", () => showWorkspace("xp"));
     $("nav-users").addEventListener("click", () => showWorkspace("users"));
     $("refresh-users").addEventListener("click", loadUsers);
@@ -3560,23 +3593,23 @@
     });
     $("refresh-launches").addEventListener("click", loadLaunchCountdowns);
     $("refresh-label").addEventListener("click", loadSubmissions);
-    $("refresh-rhythm-runner").addEventListener("click", loadRhythmRunnerScores);
-    $("rhythm-runner-search").addEventListener("input", renderRhythmRunnerScores);
-    $("rhythm-runner-rows").addEventListener("click", (event) => {
-      const editButton = event.target.closest("[data-edit-rhythm-runner-score]");
+    $("refresh-game-scores").addEventListener("click", loadGameScores);
+    $("game-scores-search").addEventListener("input", renderGameScores);
+    $("game-scores-rows").addEventListener("click", (event) => {
+      const editButton = event.target.closest("[data-edit-game-score]");
       if (editButton) {
-        const record = rhythmRunnerScores.find((score) => score.id === editButton.dataset.editRhythmRunnerScore);
-        if (record) openRhythmRunnerScoreEditor(record);
+        const record = gameScores.find((score) => score.id === editButton.dataset.editGameScore);
+        if (record) openGameScoreEditor(record);
         return;
       }
-      const deleteButton = event.target.closest("[data-delete-rhythm-runner-score]");
-      if (deleteButton) deleteRhythmRunnerScore(deleteButton.dataset.deleteRhythmRunnerScore);
+      const deleteButton = event.target.closest("[data-delete-game-score]");
+      if (deleteButton) deleteGameScore(deleteButton.dataset.deleteGameScore);
     });
-    $("rhythm-runner-edit-form").addEventListener("submit", saveRhythmRunnerScore);
-    $("close-rhythm-runner-edit").addEventListener("click", closeRhythmRunnerScoreEditor);
-    $("cancel-rhythm-runner-edit").addEventListener("click", closeRhythmRunnerScoreEditor);
-    $("rhythm-runner-edit-backdrop").addEventListener("click", (event) => {
-      if (event.target === $("rhythm-runner-edit-backdrop")) closeRhythmRunnerScoreEditor();
+    $("game-scores-edit-form").addEventListener("submit", saveGameScore);
+    $("close-game-score-edit").addEventListener("click", closeGameScoreEditor);
+    $("cancel-game-score-edit").addEventListener("click", closeGameScoreEditor);
+    $("game-scores-edit-backdrop").addEventListener("click", (event) => {
+      if (event.target === $("game-scores-edit-backdrop")) closeGameScoreEditor();
     });
     searchInput.addEventListener("input", renderRows);
     $("tabs").addEventListener("click", (event) => {
@@ -3780,7 +3813,7 @@
           if (gameAuth?.currentUser) {
             signOut(gameAuth).catch((error) => {
               console.error("Game project sign-out failed.", error);
-              showRhythmRunnerNotice("Could not sign out from the carzzy-apps (game) project. Try again.", true);
+              showGameNotice("Could not sign out from the carzzy-apps (game) project. Try again.", true);
             });
           }
           showLogin();
@@ -3802,11 +3835,11 @@
           syncGameAccess();
         }, (error) => {
           console.error("Game project authentication state failed.", error);
-          showRhythmRunnerNotice("Could not initialize game project sign-in. Check the game Firebase configuration.", true);
+          showGameNotice("Could not initialize game project sign-in. Check the game Firebase configuration.", true);
         });
       } catch (error) {
         console.error("Game project Firebase initialization failed.", error);
-        showRhythmRunnerNotice("The game project could not be initialized. Check the game Firebase configuration.", true);
+        showGameNotice("The game project could not be initialized. Check the game Firebase configuration.", true);
       }
     } catch (error) {
       console.error("Firebase initialization failed.", error);

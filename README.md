@@ -1,6 +1,6 @@
 # Carzzyapps Admin
 
-A static Firebase Authentication and Cloud Firestore workspace for browsing Carzzy Apps submissions, managing launch countdowns, and editing the Rhythm Runner leaderboard.
+A static Firebase Authentication and Cloud Firestore workspace for browsing Carzzy Apps submissions, managing launch countdowns, and editing the Rhythm Runner and Football leaderboards.
 
 ## Configure Firebase
 
@@ -14,6 +14,7 @@ A static Firebase Authentication and Cloud Firestore workspace for browsing Carz
 7. Add the admin site's hosting domain (for example, `admin.carzzyapps.com`) to **Authentication → Settings → Authorized domains** in the `carzzy-apps` project.
 8. Serve or deploy this page over HTTP(S), such as with Firebase Hosting. Opening it directly as a `file:` URL does not support the Firebase module imports.
 9. The **Rhythm Runner leaderboard** workspace lists every player's best score (`carzzyPlayers/{uid}.RRBest` in the `carzzy-apps` project, with names from `usernames` and ranks from `leaderboards/rhythmRunner`). Editing or deleting a score calls the main site's Worker (`POST https://www.carzzyapps.com/api/admin/rhythm-runner`), which checks `adminUsers` and also updates the public leaderboard document. Usernames are changed by players on their account page.
+   The **Football leaderboard** workspace works the same way for each player's best single game (`footballScores/{uid}.best`, ranks from `leaderboards/footballBest`, edits through `POST /api/admin/football`). Deleting an entry sets the best game to 0; the player's next game can put them back on the board.
 
 10. The **Carzzy XP** workspace lists every player's XP (`xpPlayers` in the `carzzy-apps` project, joined with `usernames` for names) and lets the allowlisted admin set a player's total or add/subtract XP. Only the `xp` field is changed; streaks and bests stay with the Worker. Tick **Include players with no XP yet** to give XP to a signed-up player who hasn't earned any. It needs the main site's `firestore.rules`, which let `adminUsers` read `xpPlayers` and change only `xp`.
 
