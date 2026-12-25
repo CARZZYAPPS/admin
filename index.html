@@ -504,6 +504,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20C2.5 11 11 2.5 20 4c1.5 9-7 17.5-16 16ZM9 15l6-6M10 11.5l2.5 2.5M12.5 9l2.5 2.5"/></svg>
           Football
         </button>
+        <button id="nav-hockey" class="nav-item" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 3-5 14.5a2 2 0 0 1-1.9 1.5H3v-3h3.5"/><ellipse cx="17" cy="17" rx="4" ry="1.7"/><path d="M13 17v2c0 1 1.8 1.7 4 1.7s4-.7 4-1.7v-2"/></svg>
+          Hockey
+        </button>
         <button id="nav-xp" class="nav-item" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7Z"/></svg>
           Carzzy XP
@@ -1257,13 +1261,14 @@
     let activeWorkspace = "submissions";
     let gameAuth;
     let gameDb;
-    // The Rhythm Runner and Football workspaces are the same page: each player's
+    // The Rhythm Runner, Football and Hockey workspaces are the same page: each player's
     // best score is {scores}/{uid}.{field}, the public page reads the top 100
     // copied into leaderboards/{board} by the main site's Worker, and edits go
     // to its /api/admin/{key}.
     const SCORE_GAMES = {
       "rhythm-runner": { name: "Rhythm Runner", scores: "carzzyPlayers", field: "RRBest", board: "rhythmRunner" },
-      football: { name: "Football", scores: "footballScores", field: "best", board: "footballBest" }
+      football: { name: "Football", scores: "footballScores", field: "best", board: "footballBest" },
+      hockey: { name: "Hockey", scores: "hockeyScores", field: "best", board: "hockeyBest" }
     };
     let scoreGame = "rhythm-runner";
     let gameScores = [];
@@ -1504,7 +1509,8 @@
       const launches = section === "launches";
       const rhythmRunner = section === "rhythm-runner";
       const football = section === "football";
-      const scores = rhythmRunner || football;
+      const hockey = section === "hockey";
+      const scores = rhythmRunner || football || hockey;
       const xp = section === "xp";
       const users = section === "users";
       const pollsView = section === "polls";
@@ -1530,12 +1536,14 @@
       $("nav-launches").classList.toggle("active", launches);
       $("nav-rhythm-runner").classList.toggle("active", rhythmRunner);
       $("nav-football").classList.toggle("active", football);
+      $("nav-hockey").classList.toggle("active", hockey);
       $("nav-xp").classList.toggle("active", xp);
       $("nav-users").classList.toggle("active", users);
       $("nav-submissions").toggleAttribute("aria-current", submissionsView);
       $("nav-launches").toggleAttribute("aria-current", launches);
       $("nav-rhythm-runner").toggleAttribute("aria-current", rhythmRunner);
       $("nav-football").toggleAttribute("aria-current", football);
+      $("nav-hockey").toggleAttribute("aria-current", hockey);
       $("nav-xp").toggleAttribute("aria-current", xp);
       $("nav-users").toggleAttribute("aria-current", users);
       $("refresh-label").classList.toggle("hidden", !submissionsView);
@@ -3546,6 +3554,7 @@
     $("nav-announcements").addEventListener("click", () => showWorkspace("announcements"));
     $("nav-rhythm-runner").addEventListener("click", () => showWorkspace("rhythm-runner"));
     $("nav-football").addEventListener("click", () => showWorkspace("football"));
+    $("nav-hockey").addEventListener("click", () => showWorkspace("hockey"));
     $("nav-xp").addEventListener("click", () => showWorkspace("xp"));
     $("nav-users").addEventListener("click", () => showWorkspace("users"));
     $("refresh-users").addEventListener("click", loadUsers);
