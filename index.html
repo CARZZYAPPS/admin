@@ -1695,6 +1695,12 @@
           if (nameDoc.id === data.uid || !names.has(data.uid)) names.set(data.uid, data.username);
         }
         gameScores = scoreSnapshot.docs
+          // Football and hockey games can earn 0 points, so players whose games all
+          // did are listed too. A deleted entry is also 0 but keeps its total points.
+          .filter((scoreDoc) => {
+            const data = scoreDoc.data();
+            return Number(data[game.field]) > 0 || (Number(data.games) > 0 && !(Number(data.points) > 0));
+          })
           .map((scoreDoc) => ({
             id: scoreDoc.id,
             data: {
@@ -1703,7 +1709,6 @@
               rank: ranks.get(scoreDoc.id)?.rank || null
             }
           }))
-          .filter((record) => record.data.score > 0)
           .sort((a, b) => b.data.score - a.data.score);
         renderGameScores();
         return true;
@@ -1781,7 +1786,8 @@
         deleteButton.className = "row-button is-danger";
         deleteButton.dataset.deleteGameScore = record.id;
         deleteButton.textContent = "Delete";
-        actionCell.append(editButton, deleteButton);
+        actionCell.append(editButton);
+        if (record.data.score > 0) actionCell.append(deleteButton); // at 0 there's nothing to delete
         row.append(actionCell);
         rows.append(row);
       }
