@@ -1687,28 +1687,37 @@
         if (key !== scoreGame) return false; // switched to the other game meanwhile
         const board = boardSnapshot?.exists() && Array.isArray(boardSnapshot.data().entries)
           ? boardSnapshot.data().entries : [];
-        const ranks = new Map(board.map((entry, index) => [entry?.uid, { rank: index + 1, name: entry?.name }]));
+        const ranks = new Map(board.map((entry, index) => [entry?.uid, { rank: index + 1, name: entry?.name, score: Number(entry?.score) || 0 }]));
         const names = new Map();
         for (const nameDoc of nameSnapshot?.docs || []) {
           const data = nameDoc.data();
           if (typeof data.uid !== "string" || typeof data.username !== "string") continue;
           if (nameDoc.id === data.uid || !names.has(data.uid)) names.set(data.uid, data.username);
         }
-        gameScores = scoreSnapshot.docs
-          // Football and hockey games can earn 0 points, so players whose games all
-          // did are listed too. A deleted entry is also 0 but keeps its total points.
-          .filter((scoreDoc) => {
-            const data = scoreDoc.data();
-            return Number(data[game.field]) > 0 || (Number(data.games) > 0 && !(Number(data.points) > 0));
+        const saved = new Map(scoreSnapshot.docs.map((scoreDoc) => [scoreDoc.id, scoreDoc.data()]));
+        // Everyone on the public leaderboard is listed, even if their own score
+        // record is missing or 0; saving or deleting the row puts the two back in step.
+        const ids = new Set([...saved.keys(), ...ranks.keys()].filter((id) => typeof id === "string" && id));
+        gameScores = [...ids]
+          .map((id) => {
+            const data = saved.get(id);
+            const best = Number(data?.[game.field]) || 0;
+            const ranked = ranks.get(id);
+            return {
+              id,
+              // Football and hockey games can earn 0 points, so players whose games all
+              // did are listed too. A deleted entry is also 0 but keeps its total points.
+              listed: best > 0 || ranked?.score > 0 || (Number(data?.games) > 0 && !(Number(data?.points) > 0)),
+              data: {
+                score: best > 0 ? best : ranked?.score || 0,
+                username: names.get(id) || ranked?.name || "",
+                rank: ranked?.rank || null,
+                note: best > 0 || !(ranked?.score > 0) ? ""
+                  : data ? "Leaderboard score; saved best is 0" : "Leaderboard score; no saved record"
+              }
+            };
           })
-          .map((scoreDoc) => ({
-            id: scoreDoc.id,
-            data: {
-              score: Number(scoreDoc.data()[game.field]) || 0,
-              username: names.get(scoreDoc.id) || ranks.get(scoreDoc.id)?.name || "",
-              rank: ranks.get(scoreDoc.id)?.rank || null
-            }
-          }))
+          .filter((record) => record.listed)
           .sort((a, b) => b.data.score - a.data.score);
         renderGameScores();
         return true;
@@ -1769,6 +1778,12 @@
         scoreCell.textContent = Number.isSafeInteger(record.data.score)
           ? record.data.score.toLocaleString()
           : "—";
+        if (record.data.note) {
+          const note = document.createElement("div");
+          note.className = "score-uid";
+          note.textContent = record.data.note;
+          scoreCell.append(note);
+        }
         row.append(scoreCell);
 
         const rankCell = document.createElement("td");
