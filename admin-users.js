@@ -15,7 +15,7 @@
 // as the Rhythm Runner and XP editors).
 //
 //   POST /api/admin/users/list
-//     → { users: [{ uid, email, displayName, photoURL, providers, anonymous,
+//     → { users: [{ uid, email, emailVerified, displayName, photoURL, providers, anonymous,
 //                   disabled, createdAt, lastSignInAt, profile }] }
 //     profile is usernames/{uid} ({ username, photoURL, uploadedPhotoURL,
 //     useGooglePhoto }) or null.
@@ -113,6 +113,7 @@ async function listUsers(request, env, token) {
   const users = accounts.map((a) => ({
     uid: a.localId,
     email: a.email || "",
+    emailVerified: a.emailVerified === true,
     displayName: a.displayName || "",
     photoURL: a.photoUrl || "",
     providers: (a.providerUserInfo || []).map((p) => p.providerId),
